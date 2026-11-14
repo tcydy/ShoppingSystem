@@ -18,8 +18,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IUserService {
     @Resource
-   private UserMapper userMapper;
-
+    private UserMapper userMapper;
 
     @Override
     public Account login(Account account)throws ServiceException {
