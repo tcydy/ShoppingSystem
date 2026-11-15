@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.net.URLEncoder;
+import java.nio.file.Paths;
 
 @RestController
 @RequestMapping("/web")
@@ -108,24 +109,32 @@ public class WebController {
 
     /*文件上传接口
     * @param file 前端传递过来的文件*/
-    @PostMapping("/upload")
-    public String upload(@RequestParam MultipartFile file)throws IOException {
-        String originalFilename = file.getOriginalFilename();
-        String type= FileUtil.extName(originalFilename);
+@PostMapping("/upload")
+public String upload(@RequestParam MultipartFile file) throws IOException {
+    String originalFilename = file.getOriginalFilename();
+    String type = FileUtil.extName(originalFilename);
 
-        //定义一个文件唯一的标识码
-        String fileUUID= IdUtil.fastSimpleUUID()+StrUtil.DOT+type;
-        File uploadFile = new File(uploadPath+File.separator+fileUUID);
-        //判断配置的文件目录是否存在。若不在则创建一个新的文件目录
-        File parentFile=uploadFile.getParentFile();
-        if(!parentFile.exists()){
-            parentFile.mkdirs();
-        }
-        //文件保存到磁盘
-        file.transferTo(uploadFile);
-        //返回文件名（前端拼接）
-        return fileUUID;
+    // 定义一个文件唯一的标识码
+    String fileUUID = IdUtil.fastSimpleUUID() + StrUtil.DOT + type;
+
+    // 关键：把相对路径 ./files 基于 JVM 工作目录转为绝对路径
+    // 否则 transferTo 会把它解析到 Tomcat 临时目录，导致 FileNotFoundException
+    File uploadDir = Paths.get(uploadPath).toAbsolutePath().normalize().toFile();
+
+    // 判断配置的文件目录是否存在，若不存在则创建一个新的文件目录
+    if (!uploadDir.exists()) {
+        uploadDir.mkdirs();
     }
+
+    // 用绝对目录 + 文件名构建目标文件
+    File uploadFile = new File(uploadDir, fileUUID);
+
+    // 文件保存到磁盘
+    file.transferTo(uploadFile);
+
+    // 返回文件名（前端拼接）
+    return fileUUID;
+}
 
     /*文件下载接口
     * @param fileUUID 根据文件UUID找到特定文件
