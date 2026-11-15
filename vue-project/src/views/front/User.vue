@@ -9,9 +9,6 @@ import { Editor, Toolbar } from "@wangeditor/editor-for-vue";
 import '@wangeditor/editor/dist/css/style.css' // 导入富文本基础样式
 import axios from 'axios'
 
-const props = defineProps({
-  user: { type: Object, required: true }
-});
 const route = useRoute()
 const router = useRouter()
 const id = ref(route.query.id || '')

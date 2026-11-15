@@ -2,7 +2,6 @@
 import {useRouter,useRoute} from "vue-router";
 import {ref,onMounted} from "vue";
 import request from "@/utils/request.js";
-import Goods from "../back/Goods.vue";
 
 const router=useRouter()
 
@@ -122,7 +121,7 @@ onMounted(() => {
           v-for="item in tableData" :key="item.id" @click="router.push('/front/goodsDetail?id=' + item.id)"
         >
           <div style="height: 240px;width: 100%">
-            <img :src="item.img" alt="" style="height:100%;width:100%;object-fit:cover;overflow: hidden">
+            <AppImage :src="item.img" alt="" style="height:100%;width:100%;object-fit:cover;overflow: hidden"/>
           </div>
           <div style="padding: 10px;width: 100%;min-height: 100px">
             <div style="display: flex;gap:5px;overflow: hidden">
@@ -144,7 +143,7 @@ onMounted(() => {
             <el-divider></el-divider>
             <div style="display: flex;gap: 5px;align-items: center">
               <div>
-                <el-avatar :src="getUser(item.userId).avatarUrl" :size="30"></el-avatar>
+                <AppAvatar :src="getUser(item.userId).avatarUrl" :size="30"/>
               </div>
               <div>
                 <span style="font-size: 14px;color: gray;">{{getUser(item.userId).nickname || getUser(item.userId).username || '未知用户'}}</span>
@@ -168,7 +167,6 @@ onMounted(() => {
     </div>
   </div>
 </template>
-```
 
 <style scoped lang="scss">
 
