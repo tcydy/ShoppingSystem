@@ -6,9 +6,8 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import request from '@/utils/request.js';
 import { regionData } from "element-china-area-data";
 import { Delete, Edit, UploadFilled } from "@element-plus/icons-vue";
-import { Editor,Toolbar } from "@wangeditor/editor-for-vue";
-// 关键：导入富文本基础样式，解决高度计算错乱
-import '@wangeditor/editor/dist/css/style.css'
+import { Editor, Toolbar } from "@wangeditor/editor-for-vue";
+import '@wangeditor/editor/dist/css/style.css' // 导入富文本基础样式
 import axios from 'axios'
 
 const props = defineProps({
@@ -25,7 +24,7 @@ const dialogFormVisible = ref(false)
 const htmlContent = ref('')
 const editorRefContent = shallowRef();
 
-// 统一接口域名（根据你项目实际地址修改）
+// 统一接口域名
 const serverHost = import.meta.env.VITE_APP_BASE_API || ''
 
 // 富文本上传
@@ -126,88 +125,88 @@ const imgList = ref([])
 
 // 编辑（增加nextTick刷新编辑器，解决弹窗渲染高度计算异常）
 const handleEdit = async (item) => {
-    form.value = item;
+  form.value = item;
 
-    // 多图列表处理
-    if (form.value.imgList) {
-        imgList.value = typeof form.value.imgList === 'string' 
-        ? form.value.imgList.split(',') 
-        : [];
+  // 多图列表处理
+  if (form.value.imgList) {
+    imgList.value = typeof form.value.imgList === 'string'
+      ? form.value.imgList.split(',')
+      : [];
+  } else {
+    imgList.value = [];
+  }
+
+  htmlContent.value = form.value.content || '';
+
+  // 重点修复：place 字段的处理
+  if (form.value.place) {
+    if (typeof form.value.place === 'string') {
+      form.value.place = form.value.place.split('/');
+    } else if (Array.isArray(form.value.place)) {
+      form.value.place = form.value.place;
     } else {
-        imgList.value = [];
+      form.value.place = [];
     }
+  } else {
+    form.value.place = [];
+  }
 
-    htmlContent.value = form.value.content || '';
-
-    // 重点修复：place 字段的处理
-    if (form.value.place) {
-        if (typeof form.value.place === 'string') {
-        form.value.place = form.value.place.split('/');
-        } else if (Array.isArray(form.value.place)) {
-        form.value.place = form.value.place;
-        } else {
-        form.value.place = [];
-        }
-    } else {
-        form.value.place = [];
-    }
-
-    dialogFormVisible.value = true;
-    // 等待弹窗DOM渲染完成，刷新编辑器尺寸
-    await nextTick()
-    if (editorRefContent.value) {
-      editorRefContent.value.refresh()
-    }
+  dialogFormVisible.value = true;
+  // 等待弹窗DOM渲染完成，刷新编辑器尺寸
+  await nextTick()
+  if (editorRefContent.value) {
+    editorRefContent.value.refresh()
+  }
 };
 
 //保存
-const save=()=>{
-  if(imgList.value.length>0){
-    form.value.imgList=imgList.value.join(',');
-  }else{
-    form.value.imgList='';
+const save = () => {
+  if (imgList.value.length > 0) {
+    form.value.imgList = imgList.value.join(',');
+  } else {
+    form.value.imgList = '';
   }
 
-  form.value.content=htmlContent.value;
-  if(Array.isArray(form.value.place)){
-    form.value.place=form.value.place.join('/');
-  }else{
-    form.value.place=form.value.place || '';
+  form.value.content = htmlContent.value;
+  if (Array.isArray(form.value.place)) {
+    form.value.place = form.value.place.join('/');
+  } else {
+    form.value.place = form.value.place || '';
   }
 
-  request.post("/goods",form.value).then(res=>{
-    if(res.code==='200'){
+  request.post("/goods", form.value).then(res => {
+    if (res.code === '200') {
       ElMessage.success("保存成功")
-      dialogFormVisible.value=false
+      dialogFormVisible.value = false
       loadGoods()
-    }else{
+    } else {
       ElMessage.error("保存失败")
     }
   })
 }
 
 // 删除商品
-const confirmDelete =async (goodsId,item) => {
-    const res = await request.get('/orders/usergoods/' + goodsId)
-    if (res.data[0]) {
-        const orderStatus = res.data[0].status
-        if (orderStatus !== "交易完成") {
-            console.log(orderStatus)
-            ElMessage.warning('交易进行中，不可删除！')
-            return;
-        }
+const confirmDelete = async (goodsId, item) => {
+  const res = await request.get('/orders/usergoods/' + goodsId)
+  if (res.data[0]) {
+    const orderStatus = res.data[0].status
+    if (orderStatus !== "交易完成") {
+      console.log(orderStatus)
+      ElMessage.warning('交易进行中，不可删除！')
+      return;
     }
-    ElMessageBox.confirm(
-        '确定要删除这条数据吗？',
-        '警告',
-        {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
-        }
-    ).then(() => {
-        del(goodsId)
-    }).catch(() => { })
+  }
+  ElMessageBox.confirm(
+    '确定要删除这条数据吗？',
+    '警告',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    }
+  ).then(() => {
+    del(goodsId)
+  }).catch(() => { })
 }
 
 const del = async (goodsId) => {
@@ -266,7 +265,8 @@ onMounted(async () => {
           <h2>{{ user.nickname }}</h2>
         </div>
         <div style="display: flex;align-items:center;">
-          <el-button v-if="!isSelf" type="primary" size="large" @click="router.push('/front/chat?id='+user.id)">去私聊</el-button>
+          <el-button v-if="!isSelf" type="primary" size="large"
+            @click="router.push('/front/chat?id=' + user.id)">去私聊</el-button>
           <el-button v-if="isSelf" type="primary" size="large" @click="router.push('/front/person')">编辑资料</el-button>
         </div>
       </div>
@@ -274,19 +274,19 @@ onMounted(async () => {
 
     <el-card style="margin-top: 20px;border-radius: 10px;">
       <div style="display: flex;gap:20px;">
-        <div @click="tab='宝贝'" style="cursor: pointer;">
-          <span :class="{'option':tab==='宝贝'}">宝贝</span>
+        <div @click="tab = '宝贝'" style="cursor: pointer;">
+          <span :class="{ 'option': tab === '宝贝' }">宝贝</span>
           <span style="margin-left: 5px;">{{ goods.length }}</span>
         </div>
-        <div @click="tab='历史评价'" style="cursor: pointer;">
-          <span :class="{'option':tab==='历史评价'}">历史评价</span>
+        <div @click="tab = '历史评价'" style="cursor: pointer;">
+          <span :class="{ 'option': tab === '历史评价' }">历史评价</span>
           <span style="margin-left: 5px;">{{ orders.length }}</span>
         </div>
       </div>
     </el-card>
 
     <!-- 宝贝列表 -->
-    <div v-if="tab==='宝贝'" style="margin-top: 20px;display: grid;grid-template-columns: repeat(5,1fr);gap:10px;">
+    <div v-if="tab === '宝贝'" style="margin-top: 20px;display: grid;grid-template-columns: repeat(5,1fr);gap:10px;">
       <div style="border-radius: 10px;background-color: white;cursor: pointer;" v-for="item in goods" :key="item.id">
         <div @click="router.push('/front/goodsDetail?id=' + item.id)">
           <div class="img-wrap">
@@ -312,11 +312,11 @@ onMounted(async () => {
 
         <div>
           <div v-if="isSelf" style="padding: 8px; text-align: right;">
-            <el-tooltip v-if="item.status==='上架'" content="编辑" placement="top" effect="light">
+            <el-tooltip v-if="item.status === '上架'" content="编辑" placement="top" effect="light">
               <el-button circle type="primary" :icon="Edit" @click="handleEdit(item)" />
             </el-tooltip>
             <el-tooltip content="删除" placement="top" effect="light">
-              <el-button circle type="danger" :icon="Delete" @click="confirmDelete(item.id,item.status)" />
+              <el-button circle type="danger" :icon="Delete" @click="confirmDelete(item.id, item.status)" />
             </el-tooltip>
           </div>
         </div>
@@ -324,34 +324,23 @@ onMounted(async () => {
     </div>
 
     <!-- 历史评价 -->
-    <div v-if="tab==='历史评价'" style="display: flex;flex-direction: column;gap:20px;width:100%;margin-top: 20px;">
+    <div v-if="tab === '历史评价'" style="display: flex;flex-direction: column;gap:20px;width:100%;margin-top: 20px;">
       <el-card style="border-radius: 10px;width: 100%;" v-for="order in orders" :key="order.id">
         <div style="border: 1px solid #ececec;min-height: 80px;width: 100%;padding: 20px;">
           <div style="display: flex; flex-direction: column; gap: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px;">
-              <div 
-                style="display: flex; align-items: center; gap: 12px;cursor: pointer;" 
-                @click="gotoUser(order.toId)"
-              >
-                <el-avatar
-                  :src="resolveImageUrl((users.find(u=>u.id === order.toId) || {}).avatarUrl)"
-                  :size="40"
-                />
+              <div style="display: flex; align-items: center; gap: 12px;cursor: pointer;" @click="gotoUser(order.toId)">
+                <el-avatar :src="resolveImageUrl((users.find(u => u.id === order.toId) || {}).avatarUrl)" :size="40" />
                 <div style="display: flex; flex-direction: column; gap: 4px;">
                   <span style="font-size: 14px; font-weight: 500;">
-                    {{ (users.find(u=>u.id === order.toId) || {}).nickname || '未知用户' }}
+                    {{(users.find(u => u.id === order.toId) || {}).nickname || '未知用户'}}
                   </span>
                   <span style="font-size: 12px; color: #909399;">
                     {{ order.time }}
                   </span>
                 </div>
               </div>
-              <el-rate
-                v-model="order.toRate"
-                disabled
-                :size="16"
-                text-color="#ff9900"
-              />
+              <el-rate v-model="order.toRate" disabled :size="16" text-color="#ff9900" />
             </div>
             <div style="padding: 0 4px;">
               <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #303133;">
@@ -365,14 +354,7 @@ onMounted(async () => {
   </div>
 
   <!-- 编辑弹窗 -->
-  <el-dialog
-    v-model="dialogFormVisible"
-    title="编辑"
-    width="70%"
-    destroy-on-close
-    center
-    class="goods-edit-dialog"
-  >
+  <el-dialog v-model="dialogFormVisible" title="编辑" width="70%" destroy-on-close center class="goods-edit-dialog">
     <el-form :model="form" label-width="100px" class="goods-form">
       <el-form-item label="商品名称" required>
         <el-input v-model="form.name" placeholder="请输入" />
@@ -381,12 +363,8 @@ onMounted(async () => {
       <el-form-item label="图片上传">
         <div class="upload-container">
           <el-avatar v-if="form.img" :src="resolveImageUrl(form.img)" :size="80" />
-          <el-upload
-            :action="`${serverHost}/web/upload`"
-            :on-success="handleImgUploadSuccess"
-            :on-error="handleImgUploadFail"
-            :show-file-list="false"
-          >
+          <el-upload :action="`${serverHost}/web/upload`" :on-success="handleImgUploadSuccess"
+            :on-error="handleImgUploadFail" :show-file-list="false">
             <el-button type="primary" :icon="UploadFilled">
               {{ form.img ? '更换图片' : '上传图片' }}
             </el-button>
@@ -398,28 +376,13 @@ onMounted(async () => {
       <el-form-item label="多张图片">
         <div class="upload-container">
           <div class="image-list" v-if="imgList.length > 0">
-            <div
-              v-for="(img, index) in imgList"
-              :key="index"
-              class="image-item"
-            >
+            <div v-for="(img, index) in imgList" :key="index" class="image-item">
               <el-avatar :src="resolveImageUrl(img)" :size="80" />
-              <el-button
-                type="danger"
-                circle
-                :icon="Delete"
-                class="delete-btn"
-                @click="removeImgList(index)"
-              />
+              <el-button type="danger" circle :icon="Delete" class="delete-btn" @click="removeImgList(index)" />
             </div>
           </div>
-          <el-upload
-            :action="`${serverHost}/web/upload`"
-            :on-success="handleImgListUploadSuccess"
-            :on-error="handleImgListUploadFail"
-            :show-file-list="false"
-            multiple
-          >
+          <el-upload :action="`${serverHost}/web/upload`" :on-success="handleImgListUploadSuccess"
+            :on-error="handleImgListUploadFail" :show-file-list="false" multiple>
             <el-button type="primary" :icon="UploadFilled">上传图片</el-button>
           </el-upload>
         </div>
@@ -427,12 +390,7 @@ onMounted(async () => {
 
       <el-form-item label="分类" required>
         <el-select v-model="form.typeId" placeholder="请选择分类" style="width: 240px">
-          <el-option
-            v-for="item in types"
-            :key="item.id"
-            :label="item.name"
-            :value="item.id"
-          />
+          <el-option v-for="item in types" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
       </el-form-item>
 
@@ -448,30 +406,16 @@ onMounted(async () => {
       <el-form-item label="详情">
         <div class="editor-full-box">
           <div class="editor-wrap">
-            <Toolbar
-              :editor="editorRefContent"
-              :default-config="editorConfig"
-              mode="default"
-            />
-            <Editor
-              v-model="htmlContent"
-              :default-config="editorConfig"
-              mode="default"
-              @onCreated="editorRefContent=$event"
-            />
+            <Toolbar :editor="editorRefContent" :default-config="editorConfig" mode="default" />
+            <Editor v-model="htmlContent" :default-config="editorConfig" mode="default"
+              @onCreated="editorRefContent = $event" />
           </div>
         </div>
       </el-form-item>
 
       <el-form-item label="所在城市">
-        <el-cascader
-          v-model="form.place"
-          :options="regionData"
-          :props="{value:'label'}"
-          placeholder="请选择省市区"
-          clearable
-          style="width:100%"
-        />
+        <el-cascader v-model="form.place" :options="regionData" :props="{ value: 'label' }" placeholder="请选择省市区" clearable
+          style="width:100%" />
       </el-form-item>
 
       <el-form-item label="发货设置">
@@ -553,40 +497,46 @@ onMounted(async () => {
   pointer-events: none;
 }
 
-.image-list{
+.image-list {
   display: flex;
   flex-wrap: wrap;
-  gap:10px;
+  gap: 10px;
   margin-bottom: 10px;
 }
-.image-item{
+
+.image-item {
   position: relative;
 }
-.delete-btn{
+
+.delete-btn {
   position: absolute;
-  top:-8px;
+  top: -8px;
   right: -8px;
-  transform:scale(0.8);
+  transform: scale(0.8);
 }
 
 /* 弹窗表单通用样式 */
 :deep(.goods-edit-dialog .el-dialog__body) {
   padding: 24px 30px;
 }
+
 :deep(.goods-form .el-form-item) {
   margin-bottom: 22px;
 }
+
 :deep(.goods-form .el-form-item__label) {
   font-size: 14px;
   color: #303133;
 }
+
 :deep(.goods-form .el-input__inner,
-.goods-form .el-select .el-input__inner,
-.goods-form .el-cascader__inner,
-.goods-form .el-date-editor .el-input__inner) {
+  .goods-form .el-select .el-input__inner,
+  .goods-form .el-cascader__inner,
+  .goods-form .el-date-editor .el-input__inner) {
   height: 40px;
   font-size: 14px;
 }
+
 :deep(.goods-form .el-radio-group) {
   display: flex;
   flex-wrap: wrap;
@@ -597,12 +547,14 @@ onMounted(async () => {
 .editor-full-box {
   width: 100%;
 }
+
 .editor-wrap {
   width: 100%;
   border: 1px solid #dcdcdc;
   border-radius: 6px;
   overflow: hidden;
 }
+
 /* 工具栏强制横向排列，禁止竖排 */
 :deep(.editor-wrap .w-e-toolbar) {
   width: 100% !important;
@@ -610,6 +562,7 @@ onMounted(async () => {
   flex-wrap: wrap !important;
   flex-direction: row !important;
 }
+
 /* 编辑滚动容器最小高度320px，消除 <300px 警告 */
 :deep(.editor-wrap .w-e-scroll) {
   min-height: 320px !important;
@@ -617,6 +570,7 @@ onMounted(async () => {
   width: 100% !important;
   overflow-y: auto;
 }
+
 :deep(.editor-wrap .w-e-text) {
   width: 100% !important;
   min-height: 320px;
@@ -628,6 +582,7 @@ onMounted(async () => {
   gap: 16px;
   flex-wrap: wrap;
 }
+
 .dialog-footer {
   text-align: right;
 }
