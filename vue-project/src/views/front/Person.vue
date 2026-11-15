@@ -7,6 +7,7 @@ import {ElMessage} from "element-plus";
 import { serverHost } from '../../../config/config.default.js'
 import { Plus } from '@element-plus/icons-vue'
 import request from '@/utils/request'
+import AppImage from "@/components/AppImage.vue";
 
 const form=reactive({})
 
@@ -105,7 +106,7 @@ const beforeAvatarUpload=(file)=>{
               :on-success="handleAvatarSuccess"
               :on-error="handleAvatarError"
               accept="image/*">
-            <img v-if="form.avatarUrl" :src="form.avatarUrl" class="avatar">
+            <AppImage v-if="form.avatarUrl" :src="form.avatarUrl" class="avatar"/>
             <el-icon v-else class="avatar-uploader-icon"><Plus/></el-icon>
           </el-upload>
           <div class="avatar-tip">点击上传头像（支持jpg/png，最大2MB）</div>
