@@ -1,4 +1,5 @@
 package com.example.fusionsystem.controller;
+
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
@@ -16,16 +17,16 @@ import com.example.fusionsystem.service.IUserService;
 import com.example.fusionsystem.utils.TokenUtils;
 
 import jakarta.annotation.Resource;
+
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Date;
-
-
 
 /*前端控制器*/
 @RestController
 @RequestMapping("/orders")
 public class OrdersController {
+
     @Resource
     private IOrdersService ordersService;
 
@@ -44,7 +45,7 @@ public class OrdersController {
         final int MAX_RETRY = 1000;
         int retryCount = 0;
 
-        // ========== 新增模式：生成并校验唯一订单号 ==========
+        // 生成并校验唯一订单号
         if (orders.getId() == null) {
             String orderNo;
 
@@ -60,7 +61,7 @@ public class OrdersController {
                 orders.setItemImg(goods.getImg());
                 orders.setFromId(goods.getUserId());
 
-                //此用户不是管理员
+                // 此用户不是管理员
                 if (userService.getById(TokenUtils.getCurrentUser().getId()) != null) {
                     orders.setToId(TokenUtils.getCurrentUser().getId());
                 }
@@ -99,7 +100,7 @@ public class OrdersController {
             goods.setStatus("已售出");
             goodsService.updateById(goods);
         }
-        // ========== 编辑模式：id != null，直接更新，不重新生成单号 ==========
+        // 编辑模式：id != null，直接更新，不重新生成单号
         else {
             // 编辑场景：订单号不允许修改，直接执行更新
             ordersService.updateById(orders);
@@ -117,12 +118,15 @@ public class OrdersController {
         return Result.success(ordersService.list(wrapper));
     }
 
-
     @DeleteMapping("/{id}")
-    public Result delete(@PathVariable Integer id){return Result.success(ordersService.removeById(id));}
+    public Result delete(@PathVariable Integer id) {
+        return Result.success(ordersService.removeById(id));
+    }
 
     @PostMapping("/del/batch")
-    public Result deleteBatch(@RequestBody List<Integer> ids){return Result.success(ordersService.removeByIds(ids));}
+    public Result deleteBatch(@RequestBody List<Integer> ids) {
+        return Result.success(ordersService.removeByIds(ids));
+    }
 
     @GetMapping
     public Result findAll() {
@@ -168,10 +172,10 @@ public class OrdersController {
     @PostMapping("/front")
     public Result saveJudge(@RequestBody Orders orders) {
         ordersService.updateById(orders);
-        
+
         return Result.success(orders);
     }
-    
+
     @GetMapping("/{id}")
     public Result findOne(@PathVariable Integer id) {
         return Result.success(ordersService.getById(id));
@@ -182,32 +186,31 @@ public class OrdersController {
         LambdaQueryWrapper<Orders> queryWrapper = new LambdaQueryWrapper<>();
         // 先过滤条件，再排序
         queryWrapper.eq(Orders::getItemId, id);
-        //不等于 交易关闭
+        // 不等于 交易关闭
         queryWrapper.ne(Orders::getStatus, "交易关闭");
-        
+
         // 传入 queryWrapper 进行查询
         List<Orders> orders = ordersService.list(queryWrapper);
         return Result.success(orders);
     }
 
-    
     @GetMapping("/front/page")
     public Result findFrontPage(@RequestParam Integer pageNum,
-                                @RequestParam Integer pageSize, 
-                                @RequestParam String status,
-                                @RequestParam String flag,
-                                @RequestParam(defaultValue = "") String keyword){
-        
+            @RequestParam Integer pageSize,
+            @RequestParam String status,
+            @RequestParam String flag,
+            @RequestParam(defaultValue = "") String keyword) {
+
         LambdaQueryWrapper<Orders> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.orderByDesc(Orders::getId);
 
-        //状态转换
+        // 状态转换
         if (!StrUtil.equals(status, "全部")) {
             queryWrapper.eq(Orders::getStatus, status);
         }
 
         Account account = TokenUtils.getCurrentUser();
-        
+
         if (StrUtil.equals(flag, "我卖出的")) {
             queryWrapper.eq(Orders::getFromId, account.getId());
         }
@@ -221,10 +224,10 @@ public class OrdersController {
         }
         return Result.success(ordersService.page(new Page<>(pageNum, pageSize), queryWrapper));
     }
-    
+
     @GetMapping("/page")
-    public  Result findPage(@RequestParam Integer pageNum,
-                            @RequestParam Integer pageSize,
+    public Result findPage(@RequestParam Integer pageNum,
+            @RequestParam Integer pageSize,
             @RequestParam(defaultValue = "") String keyword) {
         LambdaQueryWrapper<Orders> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.orderByDesc(Orders::getId);
@@ -234,6 +237,5 @@ public class OrdersController {
         }
         return Result.success(ordersService.page(new Page<>(pageNum, pageSize), queryWrapper));
     }
-    
 
 }
