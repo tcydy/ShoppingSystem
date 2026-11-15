@@ -3,6 +3,8 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request.js'
+import AppImage from '@/components/AppImage.vue'
+import AppAvatar from '@/components/AppAvatar.vue'
 
 const router = useRouter()
 // 当前登录用户ID
@@ -113,7 +115,7 @@ onMounted(async () => {
       >
         <!-- 头像 -->
         <div class="avatar">
-          <img :src="item.avatarUrl || ''" alt="头像" />
+          <AppAvatar :src="item.avatarUrl || ''" alt="头像" />
         </div>
         <!-- 昵称 + 最新消息 -->
         <div class="info">

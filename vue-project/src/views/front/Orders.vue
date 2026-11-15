@@ -196,12 +196,12 @@ onMounted(() => {
                             </div>
                             <div v-if="sideBar==='我卖出的'" style="display: flex;gap:10px;align-items: center;" @click="router.push('/front/user?id='+(users.find(item=>item.id===order.toId))?.id)">
                                 <span style="font-weight: bolder;font-size: 16px;">买家：</span>
-                                <el-avatar :src="(users.find(item=>item.id===order.toId))?.avatarUrl || ''" :size="30"></el-avatar>
+                                <AppAvatar :src="(users.find(item=>item.id===order.toId))?.avatarUrl || ''" :size="30"/>
                                 <span>{{ (users.find(item=>item.id===order.toId))?.nickname || '未知用户'}}</span>
                             </div>
                             <div v-if="sideBar==='我买到的'" style="display: flex;gap:10px;align-items: center;" @click="router.push('/front/user?id='+(users.find(item=>item.id===order.fromId))?.id)">
                                 <span style="font-weight: bolder;font-size: 16px;">卖家：</span>
-                                <el-avatar :src="(users.find(item=>item.id===order.fromId))?.avatarUrl || ''" :size="30"></el-avatar>
+                                <AppAvatar :src="(users.find(item=>item.id===order.fromId))?.avatarUrl || ''" :size="30"/>
                                 <span>{{ (users.find(item=>item.id===order.fromId))?.nickname || '未知用户'}}</span>
                             </div>
                             
@@ -211,12 +211,11 @@ onMounted(() => {
                             <div style="display: flex;gap:20px;" @click="router.push('/front/goodsDetail?id=' + order.itemId)">
                                 <!-- 左边照片 -->
                                 <div style="height: 100px;width:100px;">
-                                    <el-image 
+                                    <AppImage 
                                     style="width:100%;height:100%;object-fit:fill;border-radius:10px"
                                     :src="order.itemImg" 
                                     :preview-src-list="[order.itemImg]" 
-                                    :preview-teleported="true">
-                                    </el-image>
+                                    :preview-teleported="true"/>
                                 </div>
                                 <!-- 照片右边的信息 -->
                                 <div style="flex:1;display: flex;flex-direction: column;justify-content:space-between;">

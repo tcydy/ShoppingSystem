@@ -3,6 +3,7 @@ import {ref,onMounted} from "vue";
 import request from '@/utils/request.js';
 import {useRouter} from "vue-router";
 import {MuteNotification} from "@element-plus/icons-vue";
+import AppImage from "@/components/AppImage.vue";
 
 const router=useRouter()
 
@@ -108,7 +109,7 @@ onMounted(() => {
           <div style="width:100%;height: 100%;display:flex;flex-direction: column;gap:18px;justify-content: center;align-items: center;">
             <div v-for="item in types":key="item.id" style="display: flex;" class="type-item">
               <div id="card-jump" style="display:flex;gap:10px;cursor: pointer;" @click="router.push('/front/search?typeId='+item.id)+'&keyword='+null">
-                  <img :src="item.icon" style="width:20px;height: 20px;object-fit: fill;" alt="">
+                  <AppImage :src="item.icon" style="width:20px;height: 20px;object-fit: fill;" alt=""/>
                   <span style="font-weight: 500">{{ item.name }}</span>
               </div>
             </div>
@@ -122,7 +123,7 @@ onMounted(() => {
                 <div style="position: absolute;top:50%;left:10%">
                   <span style="font-size: 20px;color:white;font-weight: bolder">{{ banner.name }}</span>
                 </div>
-                <img :src="banner.img" style="height: 100%;width: 100%;object-fit: fill;border-radius: 10px;" alt="">
+                <AppImage :src="banner.img" style="height: 100%;width: 100%;object-fit: fill;border-radius: 10px;" alt=""/>
              </div>
             </el-carousel-item>
           </el-carousel>
@@ -140,7 +141,7 @@ onMounted(() => {
                 <span style="color:white;font-size: 12px;">{{ item.info }}</span>
               </div>
               <div style="margin-top:20px">
-                <img :src="item.img" style="height:90px;width:90px;object-fit:cover" alt="">
+                <AppImage :src="item.img" style="height:90px;width:90px;object-fit:cover" alt=""/>
               </div>
             </div>
             <!-- 分类右边的商品信息 -->
@@ -148,7 +149,7 @@ onMounted(() => {
               <div v-for="goods in item.goodsList":key="goods.id" style="margin: auto;"  class="hotType-item-goods">
                 <div style="flex:1;cursor: pointer;" @click="router.push('/front/goodsDetail?id='+goods.id)">
                   <div style="height:110px;width:100%">
-                    <img :src="goods.img" style="width:100%;height: 100%;object-fit: cover;border-radius: 10px;" alt="">
+                    <AppImage :src="goods.img" style="width:100%;height: 100%;object-fit: cover;border-radius: 10px;" alt=""/>
                   </div>
                   <div style="text-align: center;margin-top: 5px;">
                     <span style="color: orangered;font-size: 16px;font-weight: 1000;">¥{{ goods.price }}</span>
@@ -176,7 +177,7 @@ onMounted(() => {
         <div style="height: 380px;width: 100%;background-color: white;overflow: hidden;border:1px solid #e5e5e5;border-radius: 8px;box-shadow: 0 2px 8px rgba(0,0,0,0.04);cursor: pointer;" 
         v-for="item in goods" :key="item.id" @click="router.push('/front/goodsDetail?id=' + item.id)">
           <div style="height: 240px;width: 100%">
-            <img :src="item.img" alt="" style="height:100%;width:100%;object-fit:cover;overflow: hidden">
+            <AppImage :src="item.img" alt="" style="height:100%;width:100%;object-fit:cover;overflow: hidden"/>
           </div>
           <div style="padding: 10px;width: 100%;min-height: 100px">
             <div style="display: flex;gap:5px;overflow: hidden">
@@ -198,7 +199,7 @@ onMounted(() => {
             <el-divider style="margin: 15px;"></el-divider>
             <div style="display: flex;gap: 5px;align-items: center">
               <div>
-                <el-avatar :src="getUser(item.userId).avatarUrl" :size="30"></el-avatar>
+                <AppAvatar :src="getUser(item.userId).avatarUrl" :size="30"/>
               </div>
               <div>
                 <span style="font-size: 14px;color: gray;">{{getUser(item.userId).nickname || getUser(item.userId).username || '未知用户'}}</span>
