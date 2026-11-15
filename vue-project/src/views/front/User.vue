@@ -1,5 +1,4 @@
 <script setup>
-import { resolveImageUrl } from '@/utils/image';
 import { ref, onMounted, shallowRef, reactive, computed, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -261,7 +260,7 @@ onMounted(async () => {
     <el-card style="border-radius:20px;">
       <div style="display: flex;justify-content: space-between;">
         <div style="display: flex;align-items: center;gap:10px;">
-          <el-avatar :src="resolveImageUrl(user.avatarUrl)" :size="100"></el-avatar>
+          <AppAvatar :src="user.avatarUrl" :size="100"></AppAvatar>
           <h2>{{ user.nickname }}</h2>
         </div>
         <div style="display: flex;align-items:center;">
@@ -290,7 +289,8 @@ onMounted(async () => {
       <div style="border-radius: 10px;background-color: white;cursor: pointer;" v-for="item in goods" :key="item.id">
         <div @click="router.push('/front/goodsDetail?id=' + item.id)">
           <div class="img-wrap">
-            <img class="main-img" :src="resolveImageUrl(item.img)" alt="" style="border-radius: 10px 10px 0px 0px;">
+
+            <AppImage class="main-img" :src="item.img" alt="" style="border-radius: 10px 10px 0px 0px;" />
             <div class="color-mask" v-if="item.status === '已售出'"></div>
             <img class="mask-img" src="/soldOut.png" v-if="item.status === '已售出'" alt="">
           </div>
@@ -304,7 +304,7 @@ onMounted(async () => {
               <span style="font-size: 12px;color: grey;text-decoration: line-through;">¥{{ item.rePrice }}</span>
             </div>
             <div style="display: flex;gap:5px;">
-              <el-avatar :src="resolveImageUrl(user.avatarUrl)" :size="20"></el-avatar>
+              <AppAvatar :src="user.avatarUrl" :size="20"></AppAvatar>
               <span>{{ user.nickname }}</span>
             </div>
           </div>
@@ -330,7 +330,7 @@ onMounted(async () => {
           <div style="display: flex; flex-direction: column; gap: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px;">
               <div style="display: flex; align-items: center; gap: 12px;cursor: pointer;" @click="gotoUser(order.toId)">
-                <el-avatar :src="resolveImageUrl((users.find(u => u.id === order.toId) || {}).avatarUrl)" :size="40" />
+                <AppAvatar :src="(users.find(u => u.id === order.toId) || {}).avatarUrl" :size="40" />
                 <div style="display: flex; flex-direction: column; gap: 4px;">
                   <span style="font-size: 14px; font-weight: 500;">
                     {{(users.find(u => u.id === order.toId) || {}).nickname || '未知用户'}}
@@ -362,7 +362,7 @@ onMounted(async () => {
 
       <el-form-item label="图片上传">
         <div class="upload-container">
-          <el-avatar v-if="form.img" :src="resolveImageUrl(form.img)" :size="80" />
+          <AppAvatar v-if="form.img" :src="form.img" :size="80" />
           <el-upload :action="`${serverHost}/web/upload`" :on-success="handleImgUploadSuccess"
             :on-error="handleImgUploadFail" :show-file-list="false">
             <el-button type="primary" :icon="UploadFilled">
@@ -377,7 +377,7 @@ onMounted(async () => {
         <div class="upload-container">
           <div class="image-list" v-if="imgList.length > 0">
             <div v-for="(img, index) in imgList" :key="index" class="image-item">
-              <el-avatar :src="resolveImageUrl(img)" :size="80" />
+              <AppAvatar :src="img" :size="80" />
               <el-button type="danger" circle :icon="Delete" class="delete-btn" @click="removeImgList(index)" />
             </div>
           </div>
