@@ -285,7 +285,7 @@ onBeforeUnmount(() => {
         @click="selectFriend(item)"
       >
         <div class="avatar">
-          <img :src="item.avatarUrl || ''" alt="头像" />
+          <AppImage :src="item.avatarUrl || ''" alt="头像" />
         </div>
         <div class="info">
           <div class="name">{{ item.nickname }}</div>
@@ -315,11 +315,11 @@ onBeforeUnmount(() => {
               {{ msg.text }}
               <div class="msg-time">{{ msg.time }}</div>
             </div>
-            <img class="msg-avatar" :src="my.avatarUrl || ''" alt="头像" />
+            <AppImage class="msg-avatar" :src="my.avatarUrl || ''" alt="头像" />
           </div>
           <!-- 对方消息 -->
           <div v-else class="msg-row other-row">
-            <img
+            <AppImage
               class="msg-avatar"
               :src="currentFriend?.avatarUrl || '/default-avatar.png'"
               alt="头像"

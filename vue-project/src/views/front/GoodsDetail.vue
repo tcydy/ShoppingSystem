@@ -103,7 +103,7 @@ onMounted(() => {
     <el-card style="border-radius: 10px;">
         <div style="display: flex;gap:10px" @click="router.push('/front/user?id='+user.id)">
             <div>
-                <el-avatar :src="user.avatarUrl" :size="50"></el-avatar>
+                <AppAvatar :src="user.avatarUrl" :size="50"/>
             </div>
             <div>
                 <div>
@@ -122,11 +122,11 @@ onMounted(() => {
             <div style="display:flex;gap:10px;">
                 <div style="width:120px;padding:10px;">
                     <div v-for="item in imgList" style="height:100px;width:100px;margin-top:20px" @click="changeImg(item)">
-                        <img :src="item" alt="" style="width:100%;height:100%;object-fit:fill">
+                        <AppImage :src="item" alt="" style="width:100%;height:100%;object-fit:fill"/>
                     </div>
                 </div>
                 <div style="flex:1;height:100%">
-                    <img :src="img" alt="" style="width: 90%;height: 100%;object-fit: fill;border-radius: 10px;">
+                    <AppImage :src="img" alt="" style="width: 90%;height: 100%;object-fit: fill;border-radius: 10px;"/>
                 </div>
             </div>
         </el-card>

@@ -68,12 +68,12 @@ const cancelCollect = (id) => {
           <div class="img-box">
             <div @click="router.push('/front/goodsDetail?id=' + item.id)" style="cursor: pointer;">
               <div style="width: 100%; height: 220px" v-if="item.status!=='已售出'">
-                <img :src="item.img" style="width:100%;height:100%;object-fit:fill;">
+                <AppImage :src="item.img" style="width:100%;height:100%;object-fit:fill;"/>
               </div>
               <div style="width:100%;height:220px;position:relative" v-else>
                 <div class="overlay"></div>
-                <img src="../../assets/已售出.png" class="overlay-img">
-                <img :src="item.img" style="width:100%;height:100%;object-fit:fill;">
+                <AppImage src="../../assets/已售出.png" class="overlay-img"/>
+                <AppImage :src="item.img" style="width:100%;height:100%;object-fit:fill;"/>
               </div>
             </div>
 

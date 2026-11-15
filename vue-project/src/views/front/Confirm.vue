@@ -140,7 +140,7 @@ onMounted(() => {
           <h3>订单信息</h3>
           <div class="goods-box">
             <div class="goods-img">
-              <img :src="goods.img" alt="">
+              <AppImage :src="goods.img" alt=""/>
             </div>
             <div class="goods-detail">
               <div class="goods-title">
