@@ -25,9 +25,6 @@ import java.net.URLEncoder;
 @RequestMapping("/web")
 public class WebController {
 
-    @Value("${upload.prefix}")
-    private String uploadPrefix;
-
     @Value("${upload.path}")
     private String uploadPath;
 
@@ -126,10 +123,8 @@ public class WebController {
         }
         //文件保存到磁盘
         file.transferTo(uploadFile);
-        //拼接文件地址
-        String url= uploadPrefix+ fileUUID;
-        //返回文件地址
-        return url;
+        //返回文件名（前端拼接）
+        return fileUUID;
     }
 
     /*文件下载接口

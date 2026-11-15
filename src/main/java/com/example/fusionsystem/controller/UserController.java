@@ -26,12 +26,6 @@ public class UserController {
 
     @PostMapping
     public Result save(@RequestBody User user) {
-        // 删去图片的连接的首部，便于在其它环境运行
-        if (user.getAvatarUrl() != null && user.getAvatarUrl() != "") {
-            String avatarUrl = user.getAvatarUrl();
-            String resultAvatarUrl = avatarUrl.replaceFirst(uploadPrefix, "");
-            user.setAvatarUrl(resultAvatarUrl);
-        }
 
         // 如果是新增(id为null)或者密码字段有值,则需要加密密码
         if (user.getId() == null || (user.getPassword() != null && !user.getPassword().isEmpty())) {
