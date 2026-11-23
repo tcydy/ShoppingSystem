@@ -95,8 +95,8 @@ getAccount()
         <!--一登录状态显示用户头像和下拉菜单-->
         <el-dropdown v-else class="custom-dropdown">
           <div class="user-avatar avatar-with-border">
-            <img :src="account.avatarUrl || 'https://via.placeholder.com/40'" alt="avatar"/>
-            //<img :src="account.avatarUrl || 'https://picsum.photos/40/40'" alt="avatar" />
+            <AppImage :src="account.avatarUrl || 'https://via.placeholder.com/40'" alt="avatar"/>
+            //<AppImage :src="account.avatarUrl || 'https://picsum.photos/40/40'" alt="avatar" />
           </div>
           <template #dropdown>
             <el-dropdown-menu>

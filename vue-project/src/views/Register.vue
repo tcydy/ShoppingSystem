@@ -111,7 +111,7 @@ const register=()=>
       <div class="register-left">
         <div class="brand-logo">
           <div class="logo-circle">
-            <img src="../../config/Logo.svg"alt="Logo" class="logo-image" />
+            <AppImage src="../../config/Logo.svg"alt="Logo" class="logo-image" />
             <Key class="logo-icon"/>
           </div>
           <h2 class ="brand-name">{{projectName}}</h2>

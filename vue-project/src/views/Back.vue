@@ -77,7 +77,7 @@ const handleUpdateAccountFail=()=>{
         <el-dropdown>
           <div class="user-info">
             <div class="user-avatar">
-              <img :src="account.avatarUrl"/>
+              <AppImage :src="account.avatarUrl"/>
             </div>
             <span class="user-name">{{ account.nickname }}</span>
           </div>

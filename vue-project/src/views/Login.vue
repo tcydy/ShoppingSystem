@@ -90,7 +90,7 @@ const login =()=>
       <div class="login-left">
         <div class="brand-logo">
           <div class="logo-circle">
-            <img src="../../config/Logo.svg"alt="Logo" class="logo-image" />
+            <AppImage src="../../config/Logo.svg"alt="Logo" class="logo-image" />
           </div>
           <h2 class ="brand-name">{{projectName}}</h2>
         </div>
