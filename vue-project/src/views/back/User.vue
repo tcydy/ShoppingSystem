@@ -238,8 +238,8 @@ const handleAvatarError=()=>{
           <el-form-item label="用户名"required>
             <el-input v-model="form.username" placeholder="请输入用户名"/>
           </el-form-item>
-          <el-form-item label="密码"required>
-            <el-input v-model="form.password" placeholder="请输入密码"/>
+          <el-form-item label="密码" required>
+            <el-input v-model="form.password" show-password placeholder="请输入密码"/>
           </el-form-item>
           <el-form-item label="昵称"required>
             <el-input v-model="form.nickname" placeholder="请输入昵称"/>
