@@ -202,13 +202,13 @@ const changeState = (row) =>{
 
         <el-table-column label="图标" width="120" align="center">
           <template #default="scope">
-            <el-image style="width: 80px; height: 80px" :src="scope.row.icon" :preview-src-list="[scope.row.icon]" :preview-teleported="true"></el-image>
+            <AppImage style="width: 80px; height: 80px" :src="scope.row.icon" :preview-src-list="[scope.row.icon]" :preview-teleported="true"/>
           </template>
         </el-table-column>
 
         <el-table-column label="图片" width="120" align="center">
           <template #default="scope">
-            <el-image style="width: 80px; height: 80px" :src="scope.row.img" :preview-src-list="[scope.row.img]" :preview-teleported="true"></el-image>
+            <AppImage style="width: 80px; height: 80px" :src="scope.row.img" :preview-src-list="[scope.row.img]" :preview-teleported="true"/>
           </template>
         </el-table-column>
 
@@ -258,7 +258,7 @@ const changeState = (row) =>{
 
           <el-form-item label="图标上传">
             <div class="upload-container">
-              <el-avatar v-if="form.icon" :src="form.icon" :size="80" />
+              <AppAvatar v-if="form.icon" :src="form.icon" :size="80" />
               <el-upload :action="`${serverHost}/web/upload`" :on-success="handleIconUploadSuccess" :show-file-list="false">
                 <el-button type="primary" :icon="UploadFilled">{{ form.icon ? '更换图标' : '上传图标' }}</el-button>
               </el-upload>
@@ -267,7 +267,7 @@ const changeState = (row) =>{
 
           <el-form-item label="图片上传">
             <div class="upload-container">
-              <el-avatar v-if="form.img" :src="form.img" :size="80" />
+              <AppAvatar v-if="form.img" :src="form.img" :size="80" />
               <el-upload :action="`${serverHost}/web/upload`" :on-success="handleImgUploadSuccess" :show-file-list="false">
                 <el-button type="primary" :icon="UploadFilled">{{ form.img ? '更换图片' : '上传图片' }}</el-button>
               </el-upload>

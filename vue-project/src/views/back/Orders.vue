@@ -248,12 +248,12 @@ onMounted(() => {
 
         <el-table-column label="商品图片" width="120" align="center">
           <template #default="scope">
-            <el-image
+            <AppImage
               style="width: 80px; height: 80px"
               :src="scope.row.itemImg"
               :preview-src-list="[scope.row.itemImg]"
               :preview-teleported="true"
-            ></el-image>
+            />
           </template>
         </el-table-column>
 

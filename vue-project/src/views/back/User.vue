@@ -190,7 +190,7 @@ const handleAvatarError=()=>{
 
         <el-table-column label="头像" width="100" align="center">
           <template #default="scope">
-            <el-avatar :size="60" :src="scope.row.avatarUrl"/>
+            <AppAvatar :size="60" :src="scope.row.avatarUrl"/>
           </template>
         </el-table-column>
 
@@ -224,7 +224,7 @@ const handleAvatarError=()=>{
       <el-form  :model="form" label-width="100px">
         <el-form-item label="头像" required>
           <div class="upload-container">
-            <el-avatar v-if="form.avatarUrl":src="form.avatarUrl" :size="80"/>
+            <AppAvatar v-if="form.avatarUrl":src="form.avatarUrl" :size="80"/>
             <el-upload 
               :action="`${serverHost}/web/upload`" 
               :on-success="handleAvatarSuccess" 
