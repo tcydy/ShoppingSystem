@@ -32,7 +32,9 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j 
 @RestController
 @RequestMapping("/chat")
 public class ChatController {
@@ -45,6 +47,7 @@ public class ChatController {
 
     @PostMapping
     public Result save(@RequestBody Chat chat) {
+        log.info("保存信息：{}", chat);
         return Result.success(chatService.saveOrUpdate(chat));
     }
 

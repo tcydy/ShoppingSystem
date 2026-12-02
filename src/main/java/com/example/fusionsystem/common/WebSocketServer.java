@@ -3,6 +3,8 @@ package com.example.fusionsystem.common;
 import jakarta.websocket.*;
 import jakarta.websocket.server.PathParam;
 import jakarta.websocket.server.ServerEndpoint;
+import lombok.extern.slf4j.Slf4j;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -15,24 +17,22 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * websocket服务
  */
+@Slf4j 
 @ServerEndpoint(value = "/chatServer/{userId}")
 @Component
 public class WebSocketServer {
 
-    //用于打印日志
-    private static final Logger log = LoggerFactory.getLogger(WebSocketServer.class);
-    
-    //记录当前在线连接数
+    // 记录当前在线连接数
     private static final Map<Integer, Session> sessionMap = new ConcurrentHashMap<>();
 
-    //连接建立成功调用的方法
+    // 连接建立成功调用的方法
     @OnOpen
     public void onOpen(Session session, @PathParam("userId") Integer userId) {
         sessionMap.put(userId, session);
         log.info("用户加入, userId={}", userId);
     }
 
-    //连接关闭调用的方法
+    // 连接关闭调用的方法
     @OnClose
     public void onClose(Session session, @PathParam("userId") Integer userId) {
         sessionMap.remove(userId, session);

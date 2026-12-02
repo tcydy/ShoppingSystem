@@ -258,7 +258,6 @@ onMounted(async () => {
   }
 
   getFriendList();
-
   initWebSocket();
 });
 

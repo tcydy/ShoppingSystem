@@ -14,25 +14,25 @@ import java.math.BigDecimal;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@TableName(value="goods")
+@TableName(value = "goods")
 public class Goods {
-    @TableId(value="id",type= IdType.AUTO)
-    private  Integer id;
+    @TableId(value = "id", type = IdType.AUTO)
+    private Integer id;
     private String name;
     private String img;
-    private String imgList;    
-    private Integer typeId;     
+    private String imgList;
+    private Integer typeId;
     private BigDecimal price;
-    private BigDecimal rePrice; 
+    private BigDecimal rePrice;
     private String content;
     private String place;
     private String shipment;
-    private Integer userId;     
+    private Integer userId;
     private Integer num;
     private String status;
     private String quality;
     private String date;
 
     @TableField(exist = false)
-    private Boolean isCollected; 
+    private Boolean isCollected;
 }
