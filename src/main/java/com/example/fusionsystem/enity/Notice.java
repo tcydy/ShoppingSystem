@@ -1,5 +1,6 @@
 package com.example.fusionsystem.enity;
 
+import java.time.LocalDateTime;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -23,6 +24,6 @@ public class Notice {
 
     private String name;
     private String info;
-    private String time;
+    private LocalDateTime time;
 
 }

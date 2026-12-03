@@ -1,8 +1,5 @@
 package com.example.fusionsystem.enity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
 import lombok.AllArgsConstructor;
@@ -10,29 +7,62 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @TableName(value = "goods")
 public class Goods {
-    @TableId(value = "id", type = IdType.AUTO)
-    private Integer id;
-    private String name;
-    private String img;
-    private String imgList;
-    private Integer typeId;
-    private BigDecimal price;
-    private BigDecimal rePrice;
-    private String content;
-    private String place;
-    private String shipment;
-    private Integer userId;
-    private Integer num;
-    private String status;
-    private String quality;
-    private String date;
 
-    @TableField(exist = false)
-    private Boolean isCollected;
+    // id
+    private Integer id;
+
+    // 商品名称
+    private String name;
+
+    // 商品标题
+    private String title;
+
+    // 商品详情信息
+    private String content;
+
+    // 商品图
+    private String img;
+
+    // 商品多图
+    private String imgList;
+
+    // 分类id
+    private Integer typeId;
+
+    // 价格
+    private BigDecimal price;
+
+    // 原来价格
+    private BigDecimal rePrice;
+
+    // 地点
+    private String place;
+
+    // 发货设置（0-包邮，1-邮费）
+    private Integer shipment;
+
+    // 邮费价格
+    private BigDecimal shipPrice;
+
+    // 发布用户id
+    private Integer sellerId;
+
+    // 浏览量
+    private Integer pageView;
+
+    // 商品状态
+    private Integer status;
+
+    // 商品数量
+    private Integer number;
+
+    // 发布日期
+    private LocalDateTime createTime;
 }

@@ -33,5 +33,4 @@ public class Type {
     @TableField(exist=false)
     private List<Goods> goodsList;
 
-
 }
