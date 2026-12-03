@@ -7,8 +7,8 @@ import cn.hutool.core.util.StrUtil;
 import com.example.fusionsystem.common.Constants;
 import com.example.fusionsystem.common.Result;
 import com.example.fusionsystem.enity.Account;
-import com.example.fusionsystem.enity.Account.Role;
 import com.example.fusionsystem.service.IAdminService;
+import com.example.fusionsystem.service.ISellerService;
 import com.example.fusionsystem.service.IUserService;
 import com.example.fusionsystem.utils.TokenUtils;
 import jakarta.annotation.Resource;
@@ -33,6 +33,8 @@ public class WebController {
     @Resource
     private IUserService userService;
     @Resource
+    private ISellerService sellerService;
+    @Resource
     private IAdminService adminService;
 
     /* 登录 */
@@ -43,14 +45,18 @@ public class WebController {
             return Result.error("605", "用户名或密码不能为空");
         }
 
-        if (account.getRole() == Role.ROLE_USER) {
-            account = userService.login(account);
-        }
-        if (account.getRole() == Role.ROLE_ADMIN) {
-            account = adminService.login(account);
-        }
-        if (account.getRole() == Role.ROLE_SELLER) {
-            account = sellerService.login(account);
+        switch (account.getRole()) {
+            case ROLE_USER:
+                account = userService.login(account);
+                break;
+            case ROLE_ADMIN:
+                account = adminService.login(account);
+                break;
+            case ROLE_SELLER:
+                account = sellerService.login(account);
+                break;
+            default:
+                return Result.error("400", "角色不能为空");
         }
 
         return Result.success(account);
@@ -65,11 +71,19 @@ public class WebController {
                 || StrUtil.isEmpty(account.getPassword())) {
             return Result.error("605", "用户名、昵称或密码不能为空");
         }
-        if (StrUtil.equals(account.getRole(), "ROLE_USER")) {
-            userService.register(account);
-        }
-        if (StrUtil.equals(account.getRole(), "ROLE_ADMIN")) {
-            adminService.register(account);
+
+        switch (account.getRole()) {
+            case ROLE_USER:
+                userService.register(account);
+                break;
+            case ROLE_ADMIN:
+                adminService.register(account);
+                break;
+            case ROLE_SELLER:
+                sellerService.register(account);
+                break;
+            default:
+                return Result.error("400", "角色不能为空");
         }
         return Result.success();
     }
@@ -83,12 +97,20 @@ public class WebController {
         Account one = TokenUtils.getCurrentUser();
         account.setUsername(one.getUsername());
 
-        if (StrUtil.equals(one.getRole(), "ROLE_USER")) {
-            userService.updatePassword(account);
+        switch (one.getRole()) {
+            case ROLE_USER:
+                userService.updatePassword(account);
+                break;
+            case ROLE_ADMIN:
+                adminService.updatePassword(account);
+                break;
+            case ROLE_SELLER:
+                sellerService.updatePassword(account);
+                break;
+            default:
+                return Result.error("400", "角色不能为空");
         }
-        if (StrUtil.equals(one.getRole(), "ROLE_ADMIN")) {
-            adminService.updatePassword(account);
-        }
+        
         return Result.success();
     }
 
@@ -97,13 +119,16 @@ public class WebController {
     public Result userInfo() {
         Account account = TokenUtils.getCurrentUser();
 
-        if (StrUtil.equals(account.getRole(), "ROLE_USER")) {
-            return Result.success(userService.getById(account.getId()));
+        switch (account.getRole()) {
+            case ROLE_USER:
+                return Result.success(userService.getById(account.getId()));
+            case ROLE_ADMIN:
+                return Result.success(adminService.getById(account.getId()));
+            case ROLE_SELLER:
+                return Result.success(sellerService.getById(account.getId()));
         }
-        if (StrUtil.equals(account.getRole(), "ROLE_ADMIN")) {
-            return Result.success(adminService.getById(account.getId()));
-        }
-        return Result.error(Constants.CODE_605, "获取用户信息失败");
+
+        return Result.error(Constants.CODE_400, "获取用户信息失败");
 
     }
 
