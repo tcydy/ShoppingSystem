@@ -1,12 +1,14 @@
 package com.example.fusionsystem.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.crypto.digest.BCrypt;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.fusionsystem.Mapper.UserMapper;
 import com.example.fusionsystem.common.Constants;
 import com.example.fusionsystem.enity.Account;
+import com.example.fusionsystem.enity.Account.Role;
 import com.example.fusionsystem.enity.User;
 import com.example.fusionsystem.exception.ServiceException;
 import com.example.fusionsystem.service.IUserService;
@@ -31,11 +33,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             throw new ServiceException(Constants.CODE_605,"用户名或密码错误");
         }
         //使用BCrypt验证密码
-        if(!cn.hutool.crypto.digest.BCrypt.checkpw(account.getPassword(),one.getPassword())){
+        if(!BCrypt.checkpw(account.getPassword(),one.getPassword())){
             throw new ServiceException(Constants.CODE_605,"用户名或密码错误");
         }
         //登陆成功，返回用户信息
-        String role="ROLE_USER";
+        Role role=Role.ROLE_USER;
         BeanUtils.copyProperties(one,account);
         String token=TokenUtils.createToken(one.getId()+"-"+role,one.getPassword());
         account.setToken(token);
@@ -57,7 +59,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             //bean工具，拷贝属性
             BeanUtil.copyProperties(account, one);
             //使用BCrypt加密密码
-            one.setPassword(cn.hutool.crypto.digest.BCrypt.hashpw(one.getPassword(),cn.hutool.crypto.digest.BCrypt.gensalt()));
+            one.setPassword(BCrypt.hashpw(one.getPassword(),BCrypt.gensalt()));
 
             userMapper.insert(one);
         }
@@ -81,12 +83,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
         }
         //使用BCrypt验证原密码
-        if(!cn.hutool.crypto.digest.BCrypt.checkpw(account.getPassword(),user.getPassword())){
+        if(!BCrypt.checkpw(account.getPassword(),user.getPassword())){
             throw  new ServiceException(Constants.CODE_605,"原密码输入错误");
 
         }
         //加密新密码并更新
-        user.setPassword(cn.hutool.crypto.digest.BCrypt.hashpw(account.getNewPassword(), cn.hutool.crypto.digest.BCrypt.gensalt()));
+        user.setPassword(BCrypt.hashpw(account.getNewPassword(), BCrypt.gensalt()));
         int updateCount = userMapper.updateById(user);
 
         //检查更新结果

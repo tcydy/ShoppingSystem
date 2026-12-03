@@ -4,8 +4,8 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.fusionsystem.common.Result;
-import com.example.fusionsystem.enity.Collect;
-import com.example.fusionsystem.service.ICollectService;
+import com.example.fusionsystem.enity.Cart;
+import com.example.fusionsystem.service.ICartService;
 import com.example.fusionsystem.utils.TokenUtils;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
@@ -16,20 +16,20 @@ import java.util.List;
 /*前端控制器*/
 @RestController
 @RequestMapping("/collect")
-public class CollectController {
+public class CartController {
     @Resource
-    private ICollectService collectService;
+    private ICartService collectService;
 
     @PostMapping
-    public Result save(@RequestBody Collect collect) {
+    public Result save(@RequestBody Cart collect) {
         Integer userId = TokenUtils.getCurrentUser().getId();
         collect.setUserId(userId);
         try {
             collectService.saveOrUpdate(collect);
         } catch (Exception e) {
-            LambdaQueryWrapper<Collect> wrapper = new LambdaQueryWrapper<>();
-            wrapper.eq(Collect::getUserId, userId);
-            wrapper.eq(Collect::getItemId, collect.getItemId());
+            LambdaQueryWrapper<Cart> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(Cart::getUserId, userId);
+            wrapper.eq(Cart::getItemId, collect.getItemId());
             collectService.remove(wrapper);
             return Result.error("685", "取消收藏成功");
         }
@@ -39,9 +39,9 @@ public class CollectController {
     @DeleteMapping("/{id}")
     public Result delete(@PathVariable Integer id){
 
-        LambdaQueryWrapper<Collect> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Collect::getUserId, TokenUtils.getCurrentUser().getId());
-        wrapper.eq(Collect::getItemId, id);
+        LambdaQueryWrapper<Cart> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Cart::getUserId, TokenUtils.getCurrentUser().getId());
+        wrapper.eq(Cart::getItemId, id);
         collectService.remove(wrapper);
 
         return Result.success(collectService.removeById(id));
@@ -60,11 +60,11 @@ public class CollectController {
     public  Result findPage(@RequestParam Integer pageNum,
                             @RequestParam Integer pageSize,
                             @RequestParam(defaultValue = "")String keyword){
-        LambdaQueryWrapper<Collect> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.orderByDesc(Collect::getId);
+        LambdaQueryWrapper<Cart> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.orderByDesc(Cart::getId);
 
         if(StrUtil.isNotBlank(keyword)){
-            queryWrapper.like(Collect::getUserId,keyword);
+            queryWrapper.like(Cart::getUserId,keyword);
         }
         return Result.success(collectService.page(new Page<>(pageNum,pageSize),queryWrapper));
     }

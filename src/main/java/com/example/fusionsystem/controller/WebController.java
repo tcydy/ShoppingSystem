@@ -7,6 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import com.example.fusionsystem.common.Constants;
 import com.example.fusionsystem.common.Result;
 import com.example.fusionsystem.enity.Account;
+import com.example.fusionsystem.enity.Account.Role;
 import com.example.fusionsystem.service.IAdminService;
 import com.example.fusionsystem.service.IUserService;
 import com.example.fusionsystem.utils.TokenUtils;
@@ -42,11 +43,14 @@ public class WebController {
             return Result.error("605", "用户名或密码不能为空");
         }
 
-        if (StrUtil.equals(account.getRole(), "ROLE_USER")) {
+        if (account.getRole() == Role.ROLE_USER) {
             account = userService.login(account);
         }
-        if (StrUtil.equals(account.getRole(), "ROLE_ADMIN")) {
+        if (account.getRole() == Role.ROLE_ADMIN) {
             account = adminService.login(account);
+        }
+        if (account.getRole() == Role.ROLE_SELLER) {
+            account = sellerService.login(account);
         }
 
         return Result.success(account);
