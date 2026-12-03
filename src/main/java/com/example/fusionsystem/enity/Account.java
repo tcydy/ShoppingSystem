@@ -12,23 +12,28 @@ import lombok.NoArgsConstructor;
 实体类
 * */
 @Data
-@NoArgsConstructor 
-@AllArgsConstructor 
+@NoArgsConstructor
+@AllArgsConstructor
 public class Account {
-    
-    @TableId(value="id",type= IdType.AUTO)
+
     private Integer id;
     private String username;
     private String password;
     private String nickname;
     private String avatarUrl;
 
-    @TableField(exist=false)
-    private Integer role;
+    @TableField(exist = false)
+    private Role role;
 
-    @TableField(exist=false)
-    private  String newPassword;
+    @TableField(exist = false)
+    private String newPassword;
 
-    @TableField(exist=false)
-    private  String token;
+    @TableField(exist = false)
+    private String token;
+
+    public static enum Role {
+        ROLE_USER, // 买家
+        ROLE_SELLER, // 商家
+        ROLE_ADMIN // 管理员
+    }
 }

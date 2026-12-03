@@ -21,7 +21,6 @@ import java.util.List;
 @TableName(value="type")
 public class Type {
 
-    @TableId(value="id",type= IdType.AUTO)
     private Integer id;
 
     private String name;
