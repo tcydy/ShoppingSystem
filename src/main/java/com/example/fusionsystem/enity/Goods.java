@@ -22,9 +22,6 @@ public class Goods {
     // 商品名称
     private String name;
 
-    // 商品标题
-    private String title;
-
     // 商品详情信息
     private String content;
 
@@ -58,7 +55,7 @@ public class Goods {
     // 浏览量
     private Integer pageView;
 
-    // 商品状态
+    // 商品状态（0-上架，1-下架）
     private Integer status;
 
     // 商品数量

@@ -46,7 +46,7 @@ public class TypeController {
             LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(Goods::getTypeId,type.getId());
             queryWrapper.eq(Goods::getStatus,"上架");
-            queryWrapper.orderByDesc(Goods::getNum);
+            queryWrapper.orderByDesc(Goods::getPageView);
             queryWrapper.last("limit 3");
             List<Goods>goodsList=goodsService.list(queryWrapper);
             type.setGoodsList(goodsList);

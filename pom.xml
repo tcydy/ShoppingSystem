@@ -55,6 +55,20 @@
             <version>3.5.9</version>
         </dependency>
 
+        <!--mybatis-分页-->
+        <dependency>
+			<groupId>com.github.pagehelper</groupId>
+			<artifactId>pagehelper-spring-boot-starter</artifactId>
+			<version>2.1.1</version>
+			<exclusions>
+				<!--排除它自带的旧mybatis starter，使用你项目自己的4.0.0版本-->
+				<exclusion>
+					<groupId>org.mybatis.spring.boot</groupId>
+					<artifactId>mybatis-spring-boot-starter</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+
         <!--mysql链接-->
         <dependency>
             <groupId>com.mysql</groupId>

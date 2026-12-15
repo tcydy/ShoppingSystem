@@ -5,12 +5,12 @@ import cn.hutool.crypto.digest.BCrypt;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.example.fusionsystem.Mapper.AdminMapper;
 import com.example.fusionsystem.common.Constants;
 import com.example.fusionsystem.enity.Account;
 import com.example.fusionsystem.enity.Account.Role;
 import com.example.fusionsystem.enity.Admin;
 import com.example.fusionsystem.exception.ServiceException;
+import com.example.fusionsystem.mapper.AdminMapper;
 import com.example.fusionsystem.service.IAdminService;
 import com.example.fusionsystem.utils.TokenUtils;
 import jakarta.annotation.Resource;

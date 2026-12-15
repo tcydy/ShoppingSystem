@@ -4,7 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.fasterxml.jackson.annotation.JsonFormat;
+
 import java.time.LocalDateTime;
 
 //购物车实体类
@@ -19,8 +21,22 @@ public class Cart {
     // 所属用户ID
     private Integer userId;
 
+    // 用户名称
+    @TableField(exist = false)
+    private String userNickname;
+
     // 商品ID
     private Integer goodsId;
+
+    //商品名称
+    @TableField(exist = false)
+    private String goodsName;
+
+    @TableField(exist = false)
+    private Double goodsPrice;
+
+    @TableField(exist = false)
+    private String goodsImg;
 
     // 购买数量
     private Integer number;

@@ -1,20 +1,21 @@
 package com.example.fusionsystem.controller;
 
-import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.cartion.CartionUtil;
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.fusionsystem.common.Result;
-import com.example.fusionsystem.enity.Collect;
+import com.example.fusionsystem.enity.Cart;
 import com.example.fusionsystem.enity.Goods;
-import com.example.fusionsystem.service.ICollectService;
+import com.example.fusionsystem.service.ICartService;
 import com.example.fusionsystem.service.IGoodsService;
 import com.example.fusionsystem.utils.TokenUtils;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
-
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,16 +25,19 @@ public class GoodsController {
     @Resource
     private IGoodsService goodsService;
     @Resource
-    private ICollectService collectService;
+    private ICartService cartService;
 
     @PostMapping
     public Result save(@RequestBody Goods goods) {
-        if(goods.getId()==null){
-            goods.setUserId(TokenUtils.getCurrentUser().getId());
-            goods.setNum(0);
-            goods.setStatus("上架");
-            goods.setDate(DateUtil.today());
+        if (goods.getId() == null) {
+            goods.setSellerId(TokenUtils.getCurrentUser().getId());
+            goods.setStatus(0);// 商品状态（0-上架，1-下架）
+            goods.setCreateTime(LocalDateTime.now());
+            if (goods.getShipment() == 0) {//0-包邮，1-邮费
+                goods.setShipPrice(new BigDecimal("0"));
+            } 
         }
+        
         return Result.success(goodsService.saveOrUpdate(goods));
     }
 
@@ -87,11 +91,11 @@ public class GoodsController {
 
         Goods goods=goodsService.getById(id);
 
-        LambdaQueryWrapper<Collect> wrapper=new LambdaQueryWrapper<>();
-        wrapper.eq(Collect::getItemId,id);
-        wrapper.eq(Collect::getUserId,TokenUtils.getCurrentUser().getId());
-        Collect one=collectService.getOne(wrapper);
-        goods.setIsCollected(one!=null);
+        LambdaQueryWrapper<Cart> wrapper=new LambdaQueryWrapper<>();
+        wrapper.eq(Cart::getItemId,id);
+        wrapper.eq(Cart::getUserId,TokenUtils.getCurrentUser().getId());
+        Cart one=cartService.getOne(wrapper);
+        goods.setIsCarted(one!=null);
 
         return Result.success(goods);
     }
@@ -124,23 +128,23 @@ public class GoodsController {
         return Result.success(goodsService.page(new Page<>(pageNum,pageSize),queryWrapper));
     }
 
-    @GetMapping("/collect/page")
-    public Result findCollectPage(@RequestParam Integer pageNum,
+    @GetMapping("/cart/page")
+    public Result findCartPage(@RequestParam Integer pageNum,
                            @RequestParam Integer pageSize,
                            @RequestParam(defaultValue = "") String keyword) {
 
-        LambdaQueryWrapper<Collect> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Collect::getUserId,TokenUtils.getCurrentUser().getId());
-        List<Collect> collectlist = collectService.list(wrapper);
+        LambdaQueryWrapper<Cart> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Cart::getUserId,TokenUtils.getCurrentUser().getId());
+        List<Cart> cartlist = cartService.list(wrapper);
 
-        if(CollectionUtil.isEmpty(collectlist)){
-            return Result.success(collectService.page(new Page<>(pageNum, pageSize), wrapper));
+        if(CartionUtil.isEmpty(cartlist)){
+            return Result.success(cartService.page(new Page<>(pageNum, pageSize), wrapper));
         }
 
         List<Integer>ids=new ArrayList<>();
 
-        for(Collect collect:collectlist){
-            ids.add(collect.getItemId());
+        for(Cart cart:cartlist){
+            ids.add(cart.getItemId());
         }
 
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
