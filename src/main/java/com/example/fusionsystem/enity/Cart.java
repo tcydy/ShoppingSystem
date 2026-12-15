@@ -38,6 +38,9 @@ public class Cart {
     @TableField(exist = false)
     private String goodsImg;
 
+    //增加数量
+    @TableField(exist = false)
+    private Integer addNumber;
     // 购买数量
     private Integer number;
 

@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-
 /*前端控制器*/
 @RestController
 @RequestMapping("/banner")
@@ -25,28 +24,36 @@ public class BannerController {
     }
 
     @DeleteMapping("/{id}")
-    public Result delete(@PathVariable Integer id){return Result.success(bannerService.removeById(id));}
+    public Result delete(@PathVariable Integer id) {
+        return Result.success(bannerService.removeById(id));
+    }
 
     @PostMapping("/del/batch")
-    public Result deleteBatch(@RequestBody List<Integer> ids){return Result.success(bannerService.removeByIds(ids));}
+    public Result deleteBatch(@RequestBody List<Integer> ids) {
+        return Result.success(bannerService.removeByIds(ids));
+    }
 
     @GetMapping
-    public Result findAll(){return Result.success(bannerService.list());}
+    public Result findAll() {
+        return Result.success(bannerService.list());
+    }
 
     @GetMapping("/{id}")
-    public Result findOne(@PathVariable Integer id){return Result.success(bannerService.getById(id));}
+    public Result findOne(@PathVariable Integer id) {
+        return Result.success(bannerService.getById(id));
+    }
 
     @GetMapping("/page")
-    public  Result findPage(@RequestParam Integer pageNum,
-                            @RequestParam Integer pageSize,
-                            @RequestParam(defaultValue = "")String keyword){
+    public Result findPage(@RequestParam Integer pageNum,
+            @RequestParam Integer pageSize,
+            @RequestParam(defaultValue = "") String keyword) {
         LambdaQueryWrapper<Banner> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.orderByDesc(Banner::getId);
 
-        if(StrUtil.isNotBlank(keyword)){
-            queryWrapper.like(Banner::getName,keyword);
+        if (StrUtil.isNotBlank(keyword)) {
+            queryWrapper.like(Banner::getName, keyword);
         }
-        return Result.success(bannerService.page(new Page<>(pageNum,pageSize),queryWrapper));
+        return Result.success(bannerService.page(new Page<>(pageNum, pageSize), queryWrapper));
     }
 
 }

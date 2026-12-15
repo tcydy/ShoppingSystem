@@ -1,10 +1,7 @@
 package com.example.fusionsystem.controller;
 
-import cn.hutool.core.util.StrUtil;
-
-
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
 import com.example.fusionsystem.common.Result;
 import com.example.fusionsystem.enity.Cart;
 import com.example.fusionsystem.enity.PageResult;
@@ -39,7 +36,7 @@ public class CartController {
         boolean updated = cartService.lambdaUpdate()
                 .eq(Cart::getUserId, userId)
                 .eq(Cart::getGoodsId, cart.getGoodsId())
-                .setSql("number = number + " + cart.getNumber())
+                .setSql("number = number + " + cart.getAddNumber())
                 .update();
 
         if (!updated) {

@@ -35,7 +35,7 @@ public class Orders {
     private BigDecimal goodsPrice;
 
     // 卖家用户ID(冗余自goods表，方便卖家查单)
-    private Integer salerId;
+    private Integer sellerId;
 
     // 买家用户ID
     private Integer userId;
@@ -50,7 +50,7 @@ public class Orders {
     private BigDecimal shipPrice;
 
     // 使用的用户优惠券ID(关联user_coupon表)
-    private Integer couponId;
+    private Integer userCouponId;
 
     // 实付金额(总价+运费-优惠)
     private BigDecimal payAmount;
@@ -65,13 +65,13 @@ public class Orders {
     private String addressAddress;
 
     // 地址信息（数据库无备注，推测为地址ID或状态）
-    private Integer addressInfo;
+    private String addressInfo;
 
     // 订单状态：0-待付款, 1-待发货, 2-待收货, 3-已完成, 4-已取消, 5-已退款
     private Integer status;
 
     // 支付方式(如：WECHAT, ALIPAY)
-    private String payType;
+    private Integer payType;
 
     // 支付时间
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")

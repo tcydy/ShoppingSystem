@@ -8,18 +8,25 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.fusionsystem.common.Result;
 import com.example.fusionsystem.enity.Account;
 import com.example.fusionsystem.enity.Address;
+import com.example.fusionsystem.enity.Coupon;
 import com.example.fusionsystem.enity.Goods;
 import com.example.fusionsystem.enity.Orders;
+import com.example.fusionsystem.enity.UserCoupon;
 import com.example.fusionsystem.service.IAddressService;
+import com.example.fusionsystem.service.ICouponService;
 import com.example.fusionsystem.service.IGoodsService;
 import com.example.fusionsystem.service.IOrdersService;
+import com.example.fusionsystem.service.IUserCouponService;
 import com.example.fusionsystem.service.IUserService;
 import com.example.fusionsystem.utils.TokenUtils;
 
 import jakarta.annotation.Resource;
 
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Date;
 
 /*前端控制器*/
@@ -39,6 +46,13 @@ public class OrdersController {
     @Resource
     private IUserService userService;
 
+    @Resource
+    private ICouponService couponService;
+
+    @Resource
+    private IUserCouponService userCouponService;
+
+    @Transactional
     @PostMapping
     public Result save(@RequestBody Orders orders) {
         // 最大重试次数
@@ -56,31 +70,78 @@ public class OrdersController {
                 orders.setNo(orderNo);
 
                 // 先补全基础业务字段（避免空字段）
-                Goods goods = goodsService.getById(orders.getItemId());
-                orders.setItemName(goods.getName());
-                orders.setItemImg(goods.getImg());
-                orders.setFromId(goods.getUserId());
+                Goods goods = goodsService.getById(orders.getGoodsId());
+                orders.setGoodsName(goods.getName());
+                orders.setGoodsImg(goods.getImg());
+                orders.setSellerId(goods.getSellerId());
 
                 // 此用户不是管理员
                 if (userService.getById(TokenUtils.getCurrentUser().getId()) != null) {
-                    orders.setToId(TokenUtils.getCurrentUser().getId());
+                    orders.setUserId(TokenUtils.getCurrentUser().getId());
                 }
 
-                orders.setPrice(goods.getPrice());
-                orders.setTime(DateUtil.now());
-                orders.setStatus("待支付");
+                orders.setGoodsPrice(goods.getPrice());
+
+                BigDecimal totalAmount = goods.getPrice().multiply(new BigDecimal(orders.getNumber()));
+                orders.setTotalAmount(totalAmount);
+
+                BigDecimal payAmount = totalAmount.add(orders.getShipPrice());
+                if (orders.getUserCouponId() != null) {
+                    UserCoupon userCoupon = userCouponService.getById(orders.getUserCouponId());
+                    if (userCoupon != null) {
+                        Coupon coupon = couponService.getById(userCoupon.getCouponId());
+                        LocalDateTime now = LocalDateTime.now();
+                        if (coupon != null && userCoupon.getStatus() == 1) {
+                            if (!now.isBefore(userCoupon.getStartTime()) && !now.isAfter(userCoupon.getEndTime())) {
+                                // 无门槛代金卷
+                                if (coupon.getType() == 3) {
+                                    payAmount = totalAmount.subtract(coupon.getAmount());
+                                    // 设置优惠卷已使用
+                                    userCoupon.setStatus(2);
+                                }
+                                // 有门槛
+                                else {
+                                    if (totalAmount.compareTo(coupon.getThreshold()) >= 0) {
+                                        // 满减卷
+                                        if (coupon.getType() == 1) {
+                                            payAmount = totalAmount.subtract(coupon.getAmount());
+                                        }
+                                        //折扣卷
+                                        else if (coupon.getType() == 2) {
+                                            payAmount = totalAmount.multiply(coupon.getAmount());
+                                        }
+                                    }
+                                }
+                            }
+                            // 超时
+                            else {
+                                userCoupon.setStatus(3);
+                            }
+                        }
+                    }
+                    userCouponService.save(userCoupon);
+                    // 负数纠正为0
+                    if (payAmount.compareTo(new BigDecimal(0)) < 0) {
+                        payAmount = new BigDecimal(0);
+                    }
+
+                }
+                orders.setPayAmount(payAmount);
+                orders.setCreateTime(LocalDateTime.now());
+                orders.setUpdateTime(LocalDateTime.now());
+                orders.setStatus(0);
 
                 if (orders.getAddressId() == null) {
-                    orders.setAddress(orders.getAddress());
-                    orders.setInfo(orders.getInfo());
-                    orders.setName(orders.getName());
-                    orders.setPhone(orders.getPhone());
+                    orders.setAddressAddress(orders.getAddressAddress());
+                    orders.setAddressInfo(orders.getAddressInfo());
+                    orders.setAddressName(orders.getAddressName());
+                    orders.setAddressPhone(orders.getAddressPhone());
                 } else {
                     Address address = addressService.getById(orders.getAddressId());
-                    orders.setAddress(address.getAddress());
-                    orders.setInfo(address.getInfo());
-                    orders.setName(address.getName());
-                    orders.setPhone(address.getPhone());
+                    orders.setAddressAddress(address.getAddress());
+                    orders.setAddressInfo(address.getInfo());
+                    orders.setAddressName(address.getName());
+                    orders.setAddressPhone(address.getPhone());
                 }
 
                 // 尝试保存，捕获唯一索引冲突（单号重复）

@@ -1,7 +1,6 @@
 package com.example.fusionsystem.controller;
 
-import cn.hutool.core.cartion.CartionUtil;
-import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -32,12 +31,12 @@ public class GoodsController {
         if (goods.getId() == null) {
             goods.setSellerId(TokenUtils.getCurrentUser().getId());
             goods.setStatus(0);// 商品状态（0-上架，1-下架）
+            goods.setPageView(0);
             goods.setCreateTime(LocalDateTime.now());
             if (goods.getShipment() == 0) {//0-包邮，1-邮费
                 goods.setShipPrice(new BigDecimal("0"));
             } 
         }
-        
         return Result.success(goodsService.saveOrUpdate(goods));
     }
 
@@ -55,7 +54,7 @@ public class GoodsController {
     @PostMapping("/addView/{id}")
     public Result addView(@PathVariable Integer id) {
         Goods goods = goodsService.getById(id);
-        goods.setNum(goods.getNum() + 1);
+        goods.setPageView(goods.getPageView() + 1);
         goodsService.updateById(goods);
         return Result.success();
     }
@@ -63,7 +62,7 @@ public class GoodsController {
     @GetMapping("/hot")
     public Result findALLHot() {
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.orderByAsc(Goods::getNum);
+        queryWrapper.orderByAsc(Goods::getPageView);
         queryWrapper.last("limit 12");
         List <Goods> goodsList = goodsService.list(queryWrapper);
         return Result.success(goodsList);
@@ -72,8 +71,8 @@ public class GoodsController {
     @GetMapping
     public Result findAll() {
         LambdaQueryWrapper<Goods> goodsLambdaQueryWrapper = new LambdaQueryWrapper<>();
-        goodsLambdaQueryWrapper.orderByDesc(Goods::getNum);
-        goodsLambdaQueryWrapper.eq(Goods::getStatus, "上架");
+        goodsLambdaQueryWrapper.orderByDesc(Goods::getPageView);
+        goodsLambdaQueryWrapper.eq(Goods::getStatus, 0);
         List<Goods> goodsList = goodsService.list(goodsLambdaQueryWrapper);
         return Result.success(goodsList);
     }
@@ -81,22 +80,14 @@ public class GoodsController {
     @GetMapping("/user/{id}")
     public Result user(@PathVariable Integer id) {
         LambdaQueryWrapper<Goods> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Goods::getUserId,id);
+        wrapper.eq(Goods::getSellerId,id);
         return Result.success(goodsService.list(wrapper));
     }
 
 
     @GetMapping("/{id}")
     public Result findOne(@PathVariable Integer id) {
-
         Goods goods=goodsService.getById(id);
-
-        LambdaQueryWrapper<Cart> wrapper=new LambdaQueryWrapper<>();
-        wrapper.eq(Cart::getItemId,id);
-        wrapper.eq(Cart::getUserId,TokenUtils.getCurrentUser().getId());
-        Cart one=cartService.getOne(wrapper);
-        goods.setIsCarted(one!=null);
-
         return Result.success(goods);
     }
 
@@ -110,9 +101,9 @@ public class GoodsController {
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
 
         if (StrUtil.equals(sortBy, "all")) {
-            queryWrapper.orderByDesc(Goods::getNum);
+            queryWrapper.orderByDesc(Goods::getPageView);
         } else if (StrUtil.equals(sortBy, "date")) {
-            queryWrapper.orderByDesc(Goods::getDate);
+            queryWrapper.orderByDesc(Goods::getCreateTime);
         } else if (StrUtil.equals(sortBy, "price")) {
             queryWrapper.orderByAsc(Goods::getPrice);
         }
@@ -120,7 +111,7 @@ public class GoodsController {
         if (typeId != 0) {
             queryWrapper.eq(Goods::getTypeId, typeId);
         }
-        queryWrapper.eq(Goods::getStatus,"上架");
+        queryWrapper.eq(Goods::getStatus,0);
 
         if(StrUtil.isNotBlank(keyword)){
             queryWrapper.like(Goods::getName,keyword);
@@ -137,14 +128,14 @@ public class GoodsController {
         wrapper.eq(Cart::getUserId,TokenUtils.getCurrentUser().getId());
         List<Cart> cartlist = cartService.list(wrapper);
 
-        if(CartionUtil.isEmpty(cartlist)){
+        if(CollectionUtil.isEmpty(cartlist)){
             return Result.success(cartService.page(new Page<>(pageNum, pageSize), wrapper));
         }
 
         List<Integer>ids=new ArrayList<>();
 
         for(Cart cart:cartlist){
-            ids.add(cart.getItemId());
+            ids.add(cart.getGoodsId());
         }
 
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();

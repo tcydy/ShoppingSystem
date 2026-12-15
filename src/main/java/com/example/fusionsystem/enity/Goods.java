@@ -1,5 +1,6 @@
 package com.example.fusionsystem.enity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
 
@@ -34,6 +35,10 @@ public class Goods {
     // 分类id
     private Integer typeId;
 
+    // 分类名字
+    @TableField(exist = false)
+    private String typeName;
+
     // 价格
     private BigDecimal price;
 
@@ -49,8 +54,12 @@ public class Goods {
     // 邮费价格
     private BigDecimal shipPrice;
 
-    // 发布用户id
+    // 发布商家id
     private Integer sellerId;
+
+    //发布商家名字
+    @TableField(exist = false)
+    private String sellerNickname;
 
     // 浏览量
     private Integer pageView;

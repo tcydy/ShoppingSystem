@@ -6,7 +6,6 @@ import com.example.fusionsystem.enity.Type; // 假设Type实体在此包下，�
 import com.example.fusionsystem.service.ITypeService;
 import com.example.fusionsystem.service.IGoodsService; // 需确保存在此接口
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import jakarta.annotation.Resource;
@@ -36,7 +35,7 @@ public class EchartsController {
         for (Type type : typeList) {
             int count = 0;
             for (Goods goods : goodsList) {
-                if (ObjectUtil.equals(goods.getTypeId(), type.getId())&&StrUtil.equals(goods.getStatus(), "上架")){
+                if (ObjectUtil.equals(goods.getTypeId(), type.getId())&&(goods.getStatus()== 0)){
                         count++;
                 }
             }
