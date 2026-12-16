@@ -67,10 +67,10 @@ public class Orders {
     // 地址信息（数据库无备注，推测为地址ID或状态）
     private String addressInfo;
 
-    // 订单状态：0-待付款, 1-待发货, 2-待收货, 3-已完成, 4-已取消, 5-已退款
+    // 订单状态：0-待付款, 1-待发货, 2-待收货, 3-已完成, 4-已取消,5-待退款,6-已退款
     private Integer status;
 
-    // 支付方式(如：WECHAT, ALIPAY)
+    // 支付方式(如：0=WECHAT, 1=ALIPAY，2=银行卡)
     private Integer payType;
 
     // 支付时间
