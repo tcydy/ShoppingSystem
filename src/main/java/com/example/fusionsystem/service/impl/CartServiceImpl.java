@@ -2,9 +2,9 @@ package com.example.fusionsystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.example.fusionsystem.common.PageResult;
 import com.example.fusionsystem.enity.Cart;
 import com.example.fusionsystem.enity.Goods;
-import com.example.fusionsystem.enity.PageResult;
 import com.example.fusionsystem.mapper.CartMapper;
 import com.example.fusionsystem.mapper.GoodsMapper;
 import com.example.fusionsystem.service.ICartService;

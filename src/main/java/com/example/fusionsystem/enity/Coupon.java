@@ -1,5 +1,6 @@
 package com.example.fusionsystem.enity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 
 import lombok.AllArgsConstructor;
@@ -38,4 +39,5 @@ public class Coupon{
 
     // 创建时间
     private LocalDateTime createTime;
+
 }

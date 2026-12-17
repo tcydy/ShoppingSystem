@@ -1,4 +1,4 @@
-package com.example.fusionsystem.enity;
+package com.example.fusionsystem.common;
 
 import java.util.List;
 

@@ -13,7 +13,9 @@ import jakarta.annotation.Resource;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
+
 
 /*前端控制器*/
 @RestController
@@ -27,11 +29,15 @@ public class CouponController {
 
     @PostMapping
     public Result save(@RequestBody Coupon coupon) {
+        coupon.setCreateTime(LocalDateTime.now());
         return Result.success(couponService.saveOrUpdate(coupon));
     }
+    
 
+    @Transactional
     @DeleteMapping("/{id}")
     public Result delete(@PathVariable Integer id) {
+        userCouponService.deleteByCouponId(id);
         return Result.success(couponService.removeById(id));
     }
 

@@ -1,11 +1,10 @@
 package com.example.fusionsystem.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-
+import com.example.fusionsystem.common.PageResult;
 import com.example.fusionsystem.common.Result;
 import com.example.fusionsystem.enity.Cart;
 import com.example.fusionsystem.enity.Goods;
-import com.example.fusionsystem.enity.PageResult;
 import com.example.fusionsystem.service.ICartService;
 import com.example.fusionsystem.service.IGoodsService;
 import com.example.fusionsystem.utils.TokenUtils;

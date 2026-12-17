@@ -1,8 +1,8 @@
 package com.example.fusionsystem.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.example.fusionsystem.common.PageResult;
 import com.example.fusionsystem.enity.Orders;
-import com.example.fusionsystem.enity.PageResult;
 
 public interface IOrdersService extends IService<Orders> {
 

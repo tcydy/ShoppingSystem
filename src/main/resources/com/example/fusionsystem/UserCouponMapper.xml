@@ -11,4 +11,32 @@
     </foreach>
   </delete>
 
+  <!-- list --> 
+
+  <select id="list" resultType="com.example.fusionsystem.enity.UserCoupon">
+    select uc.*, c.name couponName,c.type couponType,c.amount couponAmount,c.threshold couponThreshold
+    from user_coupon uc
+    left join coupon c on uc.coupon_id = c.id
+    <where>
+      <if test="keyword != null and keyword !=''">c.name like concat('%',#{keyword},'%')</if>
+      <if test="userId != null">and uc.user_id = #{userId} </if>
+    </where>
+    <if test="sort==0">order by uc.update_time desc</if>
+    <if test="sort==1">order by uc.end_time desc</if>
+  </select>
+
+  <!-- refresh --> 
+
+  <update id="refresh">
+    <![CDATA[
+    UPDATE user_coupon
+    SET status = CASE
+        WHEN #{now} < start_time THEN 0
+        WHEN #{now} < end_time THEN 1
+        ELSE 3
+    END
+    WHERE user_id = #{userId}
+      AND status != 2
+    ]]>
+  </update>
 </mapper>
