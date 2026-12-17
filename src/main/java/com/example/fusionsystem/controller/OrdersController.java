@@ -163,6 +163,7 @@ public class OrdersController {
         return Result.success(orders);
     }
 
+
     // 根据商家筛选买家评价
     @GetMapping("/seller/{id}")
     public Result seller(@PathVariable Integer id) {
@@ -184,8 +185,8 @@ public class OrdersController {
     }
 
     // 付款
-    @GetMapping("/pay/{id}")
-    public Result pay(@PathVariable Orders o1) {
+    @GetMapping("/pay")
+    public Result pay(@RequestBody Orders o1) {
         Orders orders = ordersService.getById(o1.getId());
         orders.setStatus(1);// 已支付
         orders.setPayType(o1.getPayType());// 设置付款方式

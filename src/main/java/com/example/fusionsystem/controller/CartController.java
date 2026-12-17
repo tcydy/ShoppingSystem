@@ -8,6 +8,8 @@ import com.example.fusionsystem.enity.Goods;
 import com.example.fusionsystem.service.ICartService;
 import com.example.fusionsystem.service.IGoodsService;
 import com.example.fusionsystem.utils.TokenUtils;
+
+import cn.hutool.core.util.StrUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -96,7 +98,7 @@ public class CartController {
 
     //勾选或取消状态，返回 是否选中状态
     @PutMapping("/updateChecked/{id}")
-    public Result updateChecked(@RequestParam Integer id) {
+    public Result updateChecked(@PathVariable Integer id) {
         Cart cart = cartService.getById(id);
         cart.setChecked(!cart.getChecked());
         cartService.updateById(cart);
@@ -115,6 +117,16 @@ public class CartController {
     @GetMapping
     public Result findAll() {
         return Result.success(cartService.list());
+    }
+
+    //返回该用户所有已勾选的
+    @GetMapping("/findChecked")
+    public Result findChecked() {
+        Integer userId = TokenUtils.getCurrentUser().getId();
+        LambdaQueryWrapper<Cart> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Cart::getUserId,userId);
+        queryWrapper.eq(Cart::getChecked,true);
+        return Result.success(cartService.list(queryWrapper));
     }
 
     @GetMapping("/{id}")
