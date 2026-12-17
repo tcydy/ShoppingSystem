@@ -62,7 +62,7 @@ public class GoodsController {
     @GetMapping("/hot")
     public Result findALLHot() {
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.orderByAsc(Goods::getPageView);
+        queryWrapper.orderByDesc(Goods::getPageView);
         queryWrapper.last("limit 12");
         List<Goods> goodsList = goodsService.list(queryWrapper);
         return Result.success(goodsList);

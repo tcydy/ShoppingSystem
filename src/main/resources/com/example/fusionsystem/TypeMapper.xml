@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.fusionsystem.mapper.TypeMapper">
+  <resultMap id="typeWithGoodsMap" type="com.example.fusionsystem.enity.Type">
+      <id column="id" property="id"/>
+      <result column="name" property="name"/>
+      <result column="info" property="info"/>
+      <result column="icon" property="icon"/>
+      <result column="img" property="img"/>
+      <result column="status" property="status"/>
+
+      <!-- 集合：goodsList，里面每一条映射到 Goods -->
+      <collection property="goodsList" ofType="com.example.fusionsystem.enity.Goods">
+          <id column="g_id" property="id"/>
+          <result column="g_name" property="name"/>
+          <result column="g_img" property="img"/>
+          <result column="g_price" property="price"/>
+          <result column="g_page_view" property="pageView"/>
+      </collection>
+  </resultMap>
+
+  <select id="findAllHot" resultType="typeWithGoodsMap">
+        <![CDATA[
+        SELECT t.*, g.id g_id, g.name g_name, g.price g_price, g.img g_img, g.page_view g_page_view
+        FROM (
+            SELECT
+                g.*,
+                ROW_NUMBER() OVER (PARTITION BY g.type_id ORDER BY g.page_view DESC) AS rn
+            FROM goods g
+            WHERE g.status = 0
+        ) g
+        INNER JOIN `type` t ON g.type_id = t.id
+        WHERE t.status = true
+          AND g.rn <= 3
+        ORDER BY t.id, g.page_view DESC
+        LIMIT 4
+        ]]>
+  </select>
+  
+</mapper>
