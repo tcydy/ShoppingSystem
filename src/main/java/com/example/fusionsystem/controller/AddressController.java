@@ -68,7 +68,7 @@ public class AddressController {
 
         Account account = TokenUtils.getCurrentUser();
 
-        if (account.getRole()!=Role.ROLE_ADMIN) {
+        if (account.getRole() != Role.ROLE_ADMIN) {
             queryWrapper.eq(Address::getUserId, account.getId());
         }
 

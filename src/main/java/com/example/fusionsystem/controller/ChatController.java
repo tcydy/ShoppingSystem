@@ -34,7 +34,7 @@ import cn.hutool.json.JSONObject;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 
-@Slf4j 
+@Slf4j
 @RestController
 @RequestMapping("/chat")
 public class ChatController {
@@ -64,12 +64,12 @@ public class ChatController {
         // 更新对方发给当前用户的消息为已读
         list.stream().forEach(item -> item.setIsRead(true));
 
-        //批量更新数据库
+        // 批量更新数据库
         chatService.updateBatchById(list);
 
         return Result.success();
     }
-    
+
     @DeleteMapping("/{id}")
     public Result delete(@PathVariable Integer id) {
         return Result.success(chatService.removeById(id));
@@ -82,15 +82,14 @@ public class ChatController {
 
     @GetMapping("/messagehistory")
     public Result messages(@RequestParam Integer fromUserId,
-                        @RequestParam Integer toUserId) {
+            @RequestParam Integer toUserId) {
 
         // 获取两个用户间的所有对话
         LambdaQueryWrapper<Chat> wrapper = new LambdaQueryWrapper<>();
         wrapper.and(
-            i -> i.eq(Chat::getFromUserId, fromUserId).eq(Chat::getToUserId, toUserId)
-        ).or(
-            i -> i.eq(Chat::getFromUserId, toUserId).eq(Chat::getToUserId, fromUserId)
-        ).orderByAsc(Chat::getTime);
+                i -> i.eq(Chat::getFromUserId, fromUserId).eq(Chat::getToUserId, toUserId)).or(
+                        i -> i.eq(Chat::getFromUserId, toUserId).eq(Chat::getToUserId, fromUserId))
+                .orderByAsc(Chat::getTime);
 
         List<Chat> chatList = chatService.list(wrapper);
         return Result.success(chatList);
@@ -102,18 +101,17 @@ public class ChatController {
 
         LambdaQueryWrapper<Chat> wrapper = new LambdaQueryWrapper<>();
         wrapper.and(
-            i -> i.eq(Chat::getFromUserId, account.getId())
-        ).or(
-            i -> i.eq(Chat::getToUserId, account.getId())
-        ).orderByDesc(Chat::getTime);
+                i -> i.eq(Chat::getFromUserId, account.getId())).or(
+                        i -> i.eq(Chat::getToUserId, account.getId()))
+                .orderByDesc(Chat::getTime);
 
         // 获取与当前用户有关的所有对话
         List<Chat> chatList = chatService.list(wrapper);
 
         // 记录不同用户有多少消息是发给自己并且还未读的
         Map<Integer, Long> unreadMap = chatList.stream()
-            .filter(item -> ObjectUtil.equals(item.getToUserId(), account.getId()) && !item.getIsRead())
-            .collect(Collectors.groupingBy(Chat::getFromUserId, Collectors.counting()));
+                .filter(item -> ObjectUtil.equals(item.getToUserId(), account.getId()) && !item.getIsRead())
+                .collect(Collectors.groupingBy(Chat::getFromUserId, Collectors.counting()));
 
         // 记录所有和自己聊过天的用户，可以使用LinkedHashSet保证有序
         Set<Integer> userIds = new LinkedHashSet<>();
@@ -130,7 +128,7 @@ public class ChatController {
         if (CollectionUtil.isEmpty(userIds)) {
             return Result.success(new ArrayList<>());
         }
-        
+
         // 和自己沟通过的所有用户
         List<User> userList = userService.listByIds(userIds);
 
@@ -160,7 +158,7 @@ public class ChatController {
 
         return Result.success(object);
     }
-    
+
     @GetMapping
     public Result findAll() {
         return Result.success(chatService.list());
@@ -173,8 +171,8 @@ public class ChatController {
 
     @GetMapping("/page")
     public Result findPage(@RequestParam Integer pageNum,
-                            @RequestParam Integer pageSize,
-                            @RequestParam(defaultValue = "") String keyword) {
+            @RequestParam Integer pageSize,
+            @RequestParam(defaultValue = "") String keyword) {
 
         LambdaQueryWrapper<Chat> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.orderByDesc(Chat::getId);

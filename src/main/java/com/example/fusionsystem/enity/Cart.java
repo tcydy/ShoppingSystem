@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.fasterxml.jackson.annotation.JsonFormat;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 //购物车实体类
@@ -33,19 +34,16 @@ public class Cart {
     private String goodsName;
 
     @TableField(exist = false)
-    private Double goodsPrice;
+    private BigDecimal goodsPrice;
 
     @TableField(exist = false)
     private String goodsImg;
 
-    //增加数量
-    @TableField(exist = false)
-    private Integer addNumber;
     // 购买数量
     private Integer number;
 
-    // 是否选中：1-已选中(默认), 0-未选中
-    private Integer checked;
+    // 是否选中：t-已选中(默认), f-未选中
+    private Boolean checked;
 
     // 加入购物车时间
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")

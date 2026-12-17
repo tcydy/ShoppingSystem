@@ -2,7 +2,7 @@
 <!DOCTYPE mapper
   PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.yong.mapper.CartMapper">
+<mapper namespace="com.example.fusionsystem.mapper.CartMapper">
 
   <!-- 查询 -->
   <select id="list" resultType="com.example.fusionsystem.enity.Cart">
@@ -16,5 +16,14 @@
     </where>
     order by c.update_time desc
   </select>
+
+  <!-- summary --> 
+  <select id="summary" resultType="java.math.BigDecimal">
+    SELECT SUM(c.number * g.price) AS total_price
+    FROM cart c
+    LEFT JOIN goods g ON c.goods_id = g.id
+    WHERE c.user_id = #{userId} and c.checked = true
+  </select>
+
 
 </mapper>

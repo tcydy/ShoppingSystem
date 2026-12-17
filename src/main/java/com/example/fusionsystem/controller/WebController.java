@@ -110,7 +110,7 @@ public class WebController {
             default:
                 return Result.error("400", "角色不能为空");
         }
-        
+
         return Result.success();
     }
 

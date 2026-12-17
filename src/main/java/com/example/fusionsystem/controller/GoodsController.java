@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RestController
-@RequestMapping("/goods")
+@RequestMapping("/goods") 
 public class GoodsController {
     @Resource
     private IGoodsService goodsService;
@@ -33,9 +33,9 @@ public class GoodsController {
             goods.setStatus(0);// 商品状态（0-上架，1-下架）
             goods.setPageView(0);
             goods.setCreateTime(LocalDateTime.now());
-            if (goods.getShipment() == 0) {//0-包邮，1-邮费
+            if (goods.getShipment() == 0) {// 0-包邮，1-邮费
                 goods.setShipPrice(new BigDecimal("0"));
-            } 
+            }
         }
         return Result.success(goodsService.saveOrUpdate(goods));
     }
@@ -50,7 +50,7 @@ public class GoodsController {
         return Result.success(goodsService.removeByIds(ids));
     }
 
-    //增加浏览量
+    // 增加浏览量
     @PostMapping("/addView/{id}")
     public Result addView(@PathVariable Integer id) {
         Goods goods = goodsService.getById(id);
@@ -64,7 +64,7 @@ public class GoodsController {
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.orderByAsc(Goods::getPageView);
         queryWrapper.last("limit 12");
-        List <Goods> goodsList = goodsService.list(queryWrapper);
+        List<Goods> goodsList = goodsService.list(queryWrapper);
         return Result.success(goodsList);
     }
 
@@ -76,28 +76,26 @@ public class GoodsController {
         List<Goods> goodsList = goodsService.list(goodsLambdaQueryWrapper);
         return Result.success(goodsList);
     }
-    
+
     @GetMapping("/user/{id}")
     public Result user(@PathVariable Integer id) {
         LambdaQueryWrapper<Goods> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Goods::getSellerId,id);
+        wrapper.eq(Goods::getSellerId, id);
         return Result.success(goodsService.list(wrapper));
     }
 
-
     @GetMapping("/{id}")
     public Result findOne(@PathVariable Integer id) {
-        Goods goods=goodsService.getById(id);
+        Goods goods = goodsService.getById(id);
         return Result.success(goods);
     }
 
-
     @GetMapping("/front/page")
-    public  Result findFrontPage(@RequestParam Integer pageNum,
-                                 @RequestParam Integer pageSize,
-                                 @RequestParam Integer typeId,
-                                 @RequestParam String sortBy,
-                                 @RequestParam(defaultValue = "")String keyword) {
+    public Result findFrontPage(@RequestParam Integer pageNum,
+            @RequestParam Integer pageSize,
+            @RequestParam Integer typeId,
+            @RequestParam String sortBy,
+            @RequestParam(defaultValue = "") String keyword) {
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
 
         if (StrUtil.equals(sortBy, "all")) {
@@ -111,30 +109,30 @@ public class GoodsController {
         if (typeId != 0) {
             queryWrapper.eq(Goods::getTypeId, typeId);
         }
-        queryWrapper.eq(Goods::getStatus,0);
+        queryWrapper.eq(Goods::getStatus, 0);
 
-        if(StrUtil.isNotBlank(keyword)){
-            queryWrapper.like(Goods::getName,keyword);
+        if (StrUtil.isNotBlank(keyword)) {
+            queryWrapper.like(Goods::getName, keyword);
         }
-        return Result.success(goodsService.page(new Page<>(pageNum,pageSize),queryWrapper));
+        return Result.success(goodsService.page(new Page<>(pageNum, pageSize), queryWrapper));
     }
 
     @GetMapping("/cart/page")
     public Result findCartPage(@RequestParam Integer pageNum,
-                           @RequestParam Integer pageSize,
-                           @RequestParam(defaultValue = "") String keyword) {
+            @RequestParam Integer pageSize,
+            @RequestParam(defaultValue = "") String keyword) {
 
         LambdaQueryWrapper<Cart> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(Cart::getUserId,TokenUtils.getCurrentUser().getId());
+        wrapper.eq(Cart::getUserId, TokenUtils.getCurrentUser().getId());
         List<Cart> cartlist = cartService.list(wrapper);
 
-        if(CollectionUtil.isEmpty(cartlist)){
+        if (CollectionUtil.isEmpty(cartlist)) {
             return Result.success(cartService.page(new Page<>(pageNum, pageSize), wrapper));
         }
 
-        List<Integer>ids=new ArrayList<>();
+        List<Integer> ids = new ArrayList<>();
 
-        for(Cart cart:cartlist){
+        for (Cart cart : cartlist) {
             ids.add(cart.getGoodsId());
         }
 
@@ -145,15 +143,15 @@ public class GoodsController {
             queryWrapper.like(Goods::getName, keyword);
         }
 
-        queryWrapper.in(Goods::getId,ids);
+        queryWrapper.in(Goods::getId, ids);
 
         return Result.success(goodsService.page(new Page<>(pageNum, pageSize), queryWrapper));
     }
 
     @GetMapping("/page")
     public Result findPage(@RequestParam Integer pageNum,
-                           @RequestParam Integer pageSize,
-                           @RequestParam(defaultValue = "") String keyword) {
+            @RequestParam Integer pageSize,
+            @RequestParam(defaultValue = "") String keyword) {
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.orderByDesc(Goods::getId);
 
@@ -163,5 +161,3 @@ public class GoodsController {
         return Result.success(goodsService.page(new Page<>(pageNum, pageSize), queryWrapper));
     }
 }
-
-

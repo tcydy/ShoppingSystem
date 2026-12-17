@@ -11,6 +11,7 @@ import com.example.fusionsystem.enity.Address;
 import com.example.fusionsystem.enity.Coupon;
 import com.example.fusionsystem.enity.Goods;
 import com.example.fusionsystem.enity.Orders;
+import com.example.fusionsystem.enity.PageResult;
 import com.example.fusionsystem.enity.UserCoupon;
 import com.example.fusionsystem.service.IAddressService;
 import com.example.fusionsystem.service.ICouponService;
@@ -18,9 +19,12 @@ import com.example.fusionsystem.service.IGoodsService;
 import com.example.fusionsystem.service.IOrdersService;
 import com.example.fusionsystem.service.IUserCouponService;
 import com.example.fusionsystem.service.IUserService;
+import com.example.fusionsystem.service.strategy.CouponDiscountStrategy;
+import com.example.fusionsystem.service.strategy.CouponStrategyFactory;
 import com.example.fusionsystem.utils.TokenUtils;
 
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -30,6 +34,7 @@ import java.time.LocalDateTime;
 import java.util.Date;
 
 /*前端控制器*/
+@Slf4j
 @RestController
 @RequestMapping("/orders")
 public class OrdersController {
@@ -51,6 +56,9 @@ public class OrdersController {
 
     @Resource
     private IUserCouponService userCouponService;
+
+    @Resource
+    private CouponStrategyFactory couponStrategyFactory;
 
     @Transactional
     @PostMapping
@@ -86,41 +94,27 @@ public class OrdersController {
                     if (userCoupon != null) {
                         Coupon coupon = couponService.getById(userCoupon.getCouponId());
                         LocalDateTime now = LocalDateTime.now();
+                        //优惠卷存在且可使用
                         if (coupon != null && userCoupon.getStatus() == 1) {
-                            // 未超时
+                            //优惠券未在可使用时期
                             if (!now.isBefore(userCoupon.getStartTime()) && !now.isAfter(userCoupon.getEndTime())) {
-                                // 无门槛代金卷
-                                if (coupon.getType() == 3) {
-                                    payAmount = totalAmount.subtract(coupon.getAmount());
-                                    // 设置优惠卷已使用
+                                CouponDiscountStrategy strategy = couponStrategyFactory.get(coupon.getType());
+                                if (strategy != null) {
+                                    //先计算折扣再加上运费
+                                    BigDecimal discounted = strategy.apply(totalAmount, coupon);
+                                    payAmount = discounted.add(orders.getShipPrice());
                                     userCoupon.setStatus(2);
                                 }
-                                // 有门槛
-                                else {
-                                    if (totalAmount.compareTo(coupon.getThreshold()) >= 0) {
-                                        // 满减卷
-                                        if (coupon.getType() == 1) {
-                                            payAmount = totalAmount.subtract(coupon.getAmount());
-                                        }
-                                        // 折扣卷
-                                        else if (coupon.getType() == 2) {
-                                            payAmount = totalAmount.multiply(coupon.getAmount());
-                                        }
-                                    }
-                                }
                             }
-                            // 超时
+                            //设置优惠券为正确状态
                             else {
                                 userCoupon.setStatus(3);
                             }
                         }
+                        userCouponService.updateById(userCoupon);
+                        if (payAmount.compareTo(BigDecimal.ZERO) < 0)
+                            payAmount = BigDecimal.ZERO;
                     }
-                    userCouponService.updateById(userCoupon);
-                    // 负数纠正为0
-                    if (payAmount.compareTo(new BigDecimal(0)) < 0) {
-                        payAmount = new BigDecimal(0);
-                    }
-
                 }
                 orders.setPayAmount(payAmount);
                 orders.setCreateTime(LocalDateTime.now());
@@ -139,18 +133,20 @@ public class OrdersController {
                 while (retryCount < MAX_RETRY) {
                     // 生成订单号
                     orderNo = DateUtil.format(new Date(), "yyyyMMddHHmmss") + RandomUtil.randomNumbers(6);
-                    orders.setNo(orderNo);
-
-                    // 尝试保存，捕获唯一索引冲突（单号重复）
-                    try {
+                    //判断no是否重复
+                    Orders o1 = ordersService.getByNo(orderNo);
+                    //no不重复就保存
+                    if (o1 == null) {
+                        orders.setNo(orderNo);
                         ordersService.save(orders);
-                        // 保存成功：单号唯一，跳出循环
                         break;
-                    } catch (Exception e) {
-                        // 单号重复，清空ID继续重试
-                        orders.setId(null);
-                        retryCount++;
                     }
+                    orders.setId(null);
+                    retryCount++;
+                }
+                if (retryCount == MAX_RETRY && orders.getId() == null) {
+                    //事务回滚并报错
+                    throw new RuntimeException("订单号生成失败，请重试");
                 }
 
                 // 修改商品状态
@@ -164,12 +160,12 @@ public class OrdersController {
             // 编辑场景：订单号不允许修改，直接执行更新
             ordersService.updateById(orders);
         }
-
         return Result.success(orders);
     }
 
-    @GetMapping("/user/{id}")
-    public Result user(@PathVariable Integer id) {
+    // 根据商家筛选买家评价
+    @GetMapping("/seller/{id}")
+    public Result seller(@PathVariable Integer id) {
         LambdaQueryWrapper<Orders> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Orders::getSellerId, id);
         wrapper.isNotNull(Orders::getUserRate);
@@ -187,17 +183,14 @@ public class OrdersController {
         return Result.success(ordersService.removeByIds(ids));
     }
 
-    @GetMapping
-    public Result findAll() {
-        return Result.success(ordersService.list());
-    }
-
     // 付款
     @GetMapping("/pay/{id}")
     public Result pay(@PathVariable Orders o1) {
         Orders orders = ordersService.getById(o1.getId());
         orders.setStatus(1);// 已支付
         orders.setPayType(o1.getPayType());// 设置付款方式
+        orders.setPayTime(LocalDateTime.now());
+        orders.setUpdateTime(LocalDateTime.now());
         ordersService.updateById(orders);
         return Result.success();
     }
@@ -207,6 +200,7 @@ public class OrdersController {
     @GetMapping("/cancel/{id}")
     public Result cancel(@PathVariable Integer id) {
         Orders orders = ordersService.getById(id);
+        orders.setUpdateTime(LocalDateTime.now());
         // 未支付
         if (orders.getStatus() == 0) {
             orders.setStatus(4);
@@ -244,6 +238,7 @@ public class OrdersController {
     public Result shipment(@PathVariable Integer id) {
         Orders orders = ordersService.getById(id);
         orders.setStatus(2);
+        orders.setUpdateTime(LocalDateTime.now());
         ordersService.updateById(orders);
         return Result.success();
     }
@@ -253,6 +248,7 @@ public class OrdersController {
     public Result receipt(@PathVariable Integer id) {
         Orders orders = ordersService.getById(id);
         orders.setStatus(3);
+        orders.setUpdateTime(LocalDateTime.now());
         ordersService.updateById(orders);
         return Result.success();
     }
@@ -272,72 +268,27 @@ public class OrdersController {
         return Result.success(ordersService.getById(id));
     }
 
-    // 通过商品找订单（1对多）
-    @GetMapping("/usergoods/{id}")
-    public Result findOrdersByGoodsId(@PathVariable Integer id) {
-        LambdaQueryWrapper<Orders> queryWrapper = new LambdaQueryWrapper<>();
-        // 先过滤条件，再排序
-        queryWrapper.eq(Orders::getGoodsId, id);
-        // 不等于 4-已取消,5-待退款,6-已退款
-        queryWrapper.ne(Orders::getStatus, 4);
-        queryWrapper.ne(Orders::getStatus, 5);
-        queryWrapper.ne(Orders::getStatus, 6);
-
-        // 传入 queryWrapper 进行查询
-        List<Orders> orders = ordersService.list(queryWrapper);
-        return Result.success(orders);
+    @GetMapping
+    public Result findAll() {
+        return Result.success(ordersService.list());
     }
 
-    //买家/卖家筛选订单（订单号，订单）
-    @GetMapping("/front/page")
-    public Result findFrontPage(@RequestParam Integer pageNum,
-            @RequestParam Integer pageSize,
-            @RequestParam Integer status,//7-全部
-            @RequestParam Integer flag,//0=买家，1=卖家
-            @RequestParam(defaultValue = "") String no,
-            @RequestParam(defaultValue = "") String goodsName) {
-
-        LambdaQueryWrapper<Orders> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.orderByDesc(Orders::getId);
-
-        //开启分类
-        if (status != 7) {
-            queryWrapper.eq(Orders::getStatus, status);
-        }
-
-        Account account = TokenUtils.getCurrentUser();
-
-        //卖家：可见自己出售的产品
-        if (flag == 1) {
-            queryWrapper.eq(Orders::getSellerId, account.getId());
-        }
-        //买家：可见自己购买的产品
-        else if (flag == 0) {
-            queryWrapper.eq(Orders::getUserId, account.getId());
-        }
-
-        //订单号查询
-        if (StrUtil.isNotBlank(no)) {
-            queryWrapper.like(Orders::getNo, no);
-        }
-        if (StrUtil.isNotBlank(goodsName)) {
-            queryWrapper.like(Orders::getGoodsName, goodsName);
-        }
-        return Result.success(ordersService.page(new Page<>(pageNum, pageSize), queryWrapper));
-    }
-
-    //分页查询全部订单
-    @GetMapping("/page")
+    // 分页查询（筛选条件：订单状态，买家/卖家/全部，商品id）
+    @GetMapping("/findPage")
     public Result findPage(@RequestParam Integer pageNum,
             @RequestParam Integer pageSize,
-            @RequestParam(defaultValue = "") String keyword) {
-        LambdaQueryWrapper<Orders> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.orderByDesc(Orders::getUpdateTime);
-
-        if (StrUtil.isNotBlank(keyword)) {
-            queryWrapper.like(Orders::getNo, keyword);
-        }
-        return Result.success(ordersService.page(new Page<>(pageNum, pageSize), queryWrapper));
+            @RequestParam(defaultValue = "") Integer status, // 不传是全部
+            @RequestParam(defaultValue = "") Integer flag, // 0=买家，1=卖家，不传是全部
+            @RequestParam(defaultValue = "") String no,
+            @RequestParam(defaultValue = "") String goodsName,
+            @RequestParam(defaultValue = "") Integer goodsId, // 用于评价（传商品id就不要传除userRate,pageNum，pageSize以外的其它参数）
+            @RequestParam(defaultValue = "") Integer userRate// 筛选评分
+    ) {
+        log.info("分页查询：{},{},{},{},{},{},{},{}", pageNum, pageSize, status, flag, no, goodsName, goodsId,
+                userRate);
+        PageResult<Orders> pageResult = ordersService.findPage(pageNum, pageSize, status, flag, no, goodsName, goodsId,
+                userRate);
+        return Result.success(pageResult);
     }
 
 }

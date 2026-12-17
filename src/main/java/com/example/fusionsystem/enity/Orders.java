@@ -37,8 +37,24 @@ public class Orders {
     // 卖家用户ID(冗余自goods表，方便卖家查单)
     private Integer sellerId;
 
+    //卖家昵称
+    @TableField(exist = false)
+    private String sellerNickname;
+
+    //卖家头像
+    @TableField(exist = false)
+    private String sellerAvatarUrl;
+
     // 买家用户ID
     private Integer userId;
+
+    //买家昵称
+    @TableField(exist = false)
+    private String userNickname;
+
+    //买家头像
+    @TableField(exist = false)
+    private String userAvatarUrl;
 
     // 购买数量
     private Integer number;
