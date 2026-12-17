@@ -18,10 +18,13 @@ import com.example.fusionsystem.service.ICouponService;
 import com.example.fusionsystem.service.IGoodsService;
 import com.example.fusionsystem.service.IOrdersService;
 import com.example.fusionsystem.service.IUserCouponService;
+import com.example.fusionsystem.service.IUserNoticeService;
 import com.example.fusionsystem.service.IUserService;
 import com.example.fusionsystem.service.strategy.CouponDiscountStrategy;
 import com.example.fusionsystem.service.strategy.CouponStrategyFactory;
 import com.example.fusionsystem.utils.TokenUtils;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -60,6 +63,9 @@ public class OrdersController {
     @Resource
     private CouponStrategyFactory couponStrategyFactory;
 
+    @Resource
+    private IUserNoticeService userNoticeService;
+
     @Transactional
     @PostMapping
     public Result save(@RequestBody Orders orders) {
@@ -94,19 +100,19 @@ public class OrdersController {
                     if (userCoupon != null) {
                         Coupon coupon = couponService.getById(userCoupon.getCouponId());
                         LocalDateTime now = LocalDateTime.now();
-                        //优惠卷存在且可使用
+                        // 优惠卷存在且可使用
                         if (coupon != null && userCoupon.getStatus() == 1) {
-                            //优惠券未在可使用时期
+                            // 优惠券未在可使用时期
                             if (!now.isBefore(userCoupon.getStartTime()) && !now.isAfter(userCoupon.getEndTime())) {
                                 CouponDiscountStrategy strategy = couponStrategyFactory.get(coupon.getType());
                                 if (strategy != null) {
-                                    //先计算折扣再加上运费
+                                    // 先计算折扣再加上运费
                                     BigDecimal discounted = strategy.apply(totalAmount, coupon);
                                     payAmount = discounted.add(orders.getShipPrice());
                                     userCoupon.setStatus(2);
                                 }
                             }
-                            //设置优惠券为正确状态
+                            // 设置优惠券为正确状态
                             else {
                                 userCoupon.setStatus(3);
                             }
@@ -133,9 +139,9 @@ public class OrdersController {
                 while (retryCount < MAX_RETRY) {
                     // 生成订单号
                     orderNo = DateUtil.format(new Date(), "yyyyMMddHHmmss") + RandomUtil.randomNumbers(6);
-                    //判断no是否重复
+                    // 判断no是否重复
                     Orders o1 = ordersService.getByNo(orderNo);
-                    //no不重复就保存
+                    // no不重复就保存
                     if (o1 == null) {
                         orders.setNo(orderNo);
                         ordersService.save(orders);
@@ -145,13 +151,14 @@ public class OrdersController {
                     retryCount++;
                 }
                 if (retryCount == MAX_RETRY && orders.getId() == null) {
-                    //事务回滚并报错
+                    // 事务回滚并报错
                     throw new RuntimeException("订单号生成失败，请重试");
                 }
 
                 // 修改商品状态
                 goods.setNumber(goods.getNumber() - orders.getNumber());
                 goodsService.updateById(goods);
+                notifyOrder(orders, "已创建");
             }
 
         }
@@ -162,7 +169,6 @@ public class OrdersController {
         }
         return Result.success(orders);
     }
-
 
     // 根据商家筛选买家评价
     @GetMapping("/seller/{id}")
@@ -193,6 +199,7 @@ public class OrdersController {
         orders.setPayTime(LocalDateTime.now());
         orders.setUpdateTime(LocalDateTime.now());
         ordersService.updateById(orders);
+        notifyOrder(orders, "已支付");
         return Result.success();
     }
 
@@ -231,6 +238,7 @@ public class OrdersController {
             }
             userCouponService.updateById(userCoupon);
         }
+        notifyOrder(orders, "已取消");
         return Result.success();
     }
 
@@ -241,6 +249,7 @@ public class OrdersController {
         orders.setStatus(2);
         orders.setUpdateTime(LocalDateTime.now());
         ordersService.updateById(orders);
+        notifyOrder(orders, "已发货");
         return Result.success();
     }
 
@@ -251,6 +260,7 @@ public class OrdersController {
         orders.setStatus(3);
         orders.setUpdateTime(LocalDateTime.now());
         ordersService.updateById(orders);
+        notifyOrder(orders, "已收货");
         return Result.success();
     }
 
@@ -290,6 +300,22 @@ public class OrdersController {
         PageResult<Orders> pageResult = ordersService.findPage(pageNum, pageSize, status, flag, no, goodsName, goodsId,
                 userRate);
         return Result.success(pageResult);
+    }
+
+    private void notifyOrder(Orders orders, String action) {
+        if (orders == null) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    userNoticeService.pushOrderNotice(orders, action);
+                }
+            });
+        } else {
+            userNoticeService.pushOrderNotice(orders, action);
+        }
     }
 
 }
