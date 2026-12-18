@@ -2,6 +2,8 @@ package com.example.fusionsystem.utils;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.StrUtil;
+
+
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.example.fusionsystem.enity.Account;
@@ -18,8 +20,11 @@ import com.example.fusionsystem.service.ISellerService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+
 import java.util.Date;
 
+@Slf4j
 @Component
 public class TokenUtils {
     private static IUserService staticUserService;
@@ -60,6 +65,8 @@ public class TokenUtils {
                 String accountId = accountInfo.split("-")[0];
                 String accountRole = accountInfo.split("-")[1];
 
+                log.info("accountId:{},accountRole:{}",accountId,accountRole);
+
                 Account account = null;
                 if (StrUtil.equals(accountRole, "ROLE_USER")) {
                     account = staticUserService.getById(Integer.valueOf(accountId));
@@ -76,9 +83,9 @@ public class TokenUtils {
 
                 return account;// 返回用户信息
             }
+            throw new RuntimeException("用户不存在");
         } catch (Exception e) {
             return null;// 异常返回null
         }
-        return new Account();
     }
 }

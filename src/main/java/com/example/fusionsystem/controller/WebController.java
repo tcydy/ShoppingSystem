@@ -14,6 +14,8 @@ import com.example.fusionsystem.utils.TokenUtils;
 import jakarta.annotation.Resource;
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,6 +25,7 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.file.Paths;
 
+@Slf4j
 @RestController
 @RequestMapping("/web")
 public class WebController {
@@ -36,6 +39,7 @@ public class WebController {
     private ISellerService sellerService;
     @Resource
     private IAdminService adminService;
+    
 
     /* 登录 */
     @PostMapping("/login")
@@ -95,6 +99,7 @@ public class WebController {
             return Result.error(Constants.CODE_400, "参数错误");
         }
         Account one = TokenUtils.getCurrentUser();
+        
         account.setUsername(one.getUsername());
 
         switch (one.getRole()) {
@@ -118,7 +123,6 @@ public class WebController {
     @GetMapping("/userInfo")
     public Result userInfo() {
         Account account = TokenUtils.getCurrentUser();
-
         switch (account.getRole()) {
             case ROLE_USER:
                 return Result.success(userService.getById(account.getId()));
@@ -127,9 +131,7 @@ public class WebController {
             case ROLE_SELLER:
                 return Result.success(sellerService.getById(account.getId()));
         }
-
         return Result.error(Constants.CODE_400, "获取用户信息失败");
-
     }
 
     /*
@@ -164,27 +166,5 @@ public class WebController {
         return fileUUID;
     }
 
-    /*
-     * 文件下载接口
-     * 
-     * @param fileUUID 根据文件UUID找到特定文件
-     */
-    @GetMapping("/download/{fileUUID}")
-    public void download(@PathVariable String fileUUID, HttpServletResponse response) throws IOException {
-        // 根据文件的唯一标识码获取文件
-        File uploadFile = new File(uploadPath + fileUUID);
-        // 设置输出流的格式
-        ServletOutputStream os = response.getOutputStream();
-        response.addHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(fileUUID, "UTF-8"));
-        response.setContentType("application/octet-stream");
 
-        // 读取文件的字节流
-        try {
-            os.write(FileUtil.readBytes(uploadFile));
-        } catch (IOException e) {
-            System.err.println("文件下载失败，文件不存在");
-        }
-        os.flush();
-        os.close();
-    }
 }

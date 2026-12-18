@@ -73,19 +73,16 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         //查询用户
         LambdaQueryWrapper<User> wrapper=new LambdaQueryWrapper<>();
         wrapper.eq(User::getUsername, account.getUsername());
-        wrapper.eq(User::getPassword,account.getPassword());
         User user=userMapper.selectOne(wrapper);
 
         //验证
         if(user==null)
         {
             throw new ServiceException(Constants.CODE_605,"用户不存在");
-
         }
         //使用BCrypt验证原密码
         if(!BCrypt.checkpw(account.getPassword(),user.getPassword())){
             throw  new ServiceException(Constants.CODE_605,"原密码输入错误");
-
         }
         //加密新密码并更新
         user.setPassword(BCrypt.hashpw(account.getNewPassword(), BCrypt.gensalt()));

@@ -92,7 +92,7 @@ public class CartController {
         }
         cart.setNumber(newnum);
         cart.setUpdateTime(LocalDateTime.now());
-        return Result.success(cartService.save(cart));
+        return Result.success(cartService.saveOrUpdate(cart));
     }
 
     //勾选或取消状态，返回 是否选中状态
