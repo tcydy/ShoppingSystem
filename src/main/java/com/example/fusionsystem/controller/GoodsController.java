@@ -3,8 +3,10 @@ package com.example.fusionsystem.controller;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.fusionsystem.common.Result;
+import com.example.fusionsystem.config.GoodsCacheHelper;
 import com.example.fusionsystem.enity.Cart;
 import com.example.fusionsystem.enity.Goods;
 import com.example.fusionsystem.service.ICartService;
@@ -25,6 +27,8 @@ public class GoodsController {
     private IGoodsService goodsService;
     @Resource
     private ICartService cartService;
+    @Resource
+    private GoodsCacheHelper goodsCacheHelper;
 
     @PostMapping
     public Result save(@RequestBody Goods goods) {
@@ -37,12 +41,16 @@ public class GoodsController {
                 goods.setShipPrice(new BigDecimal("0"));
             }
         }
-        return Result.success(goodsService.saveOrUpdate(goods));
+        boolean ok = goodsService.saveOrUpdate(goods);
+        goodsCacheHelper.evictAll();
+        return Result.success(ok);
     }
 
     @DeleteMapping("/{id}")
     public Result delete(@PathVariable Integer id) {
-        return Result.success(goodsService.removeById(id));
+        boolean ok = goodsService.removeById(id);
+        goodsCacheHelper.evictAll();
+        return Result.success(ok);
     }
 
     @PostMapping("/del/batch")
@@ -53,19 +61,15 @@ public class GoodsController {
     // 增加浏览量
     @PostMapping("/addView/{id}")
     public Result addView(@PathVariable Integer id) {
-        Goods goods = goodsService.getById(id);
-        goods.setPageView(goods.getPageView() + 1);
-        goodsService.updateById(goods);
+        goodsService.update(new LambdaUpdateWrapper<Goods>()
+                .eq(Goods::getId, id)
+                .setSql("page_view = page_view + 1"));
         return Result.success();
     }
 
     @GetMapping("/hot")
     public Result findALLHot() {
-        LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.orderByDesc(Goods::getPageView);
-        queryWrapper.last("limit 12");
-        List<Goods> goodsList = goodsService.list(queryWrapper);
-        return Result.success(goodsList);
+        return Result.success(goodsService.listHot(12));
     }
 
     @GetMapping

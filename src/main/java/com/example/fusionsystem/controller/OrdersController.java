@@ -240,9 +240,10 @@ public class OrdersController {
     }
 
     // 待发货->待收货
-    @GetMapping("/shipment/{id}")
-    public Result shipment(@PathVariable Integer id) {
-        Orders orders = ordersService.getById(id);
+    @GetMapping("/shipment")
+    public Result shipment(@RequestBody Orders o1) {
+        Orders orders = ordersService.getById(o1.getId());
+        orders.setExpressNo(o1.getExpressNo());//设置快递单号
 
         if (orders == null) {
             return Result.error("605", "订单不存在");

@@ -32,24 +32,14 @@ public class OrderReceiver {
     }
 
     public void deductStock(Orders order) {
-        Goods goods = goodsService.getById(order.getGoodsId());
-        if (goods == null) {
-            throw new ServiceException("605", "商品不存在");
-        }
-        if (goods.getNumber() < order.getNumber()) {
+        boolean ok = goodsService.changeStock(order.getGoodsId(), -order.getNumber());
+        if (!ok) {
             throw new ServiceException("605", "库存不足，无法恢复该订单");
         }
-        goods.setNumber(goods.getNumber() - order.getNumber());
-        goodsService.updateById(goods);
     }
 
     public void restoreStock(Orders order) {
-        Goods goods = goodsService.getById(order.getGoodsId());
-        if (goods == null) {
-            return;
-        }
-        goods.setNumber(goods.getNumber() + order.getNumber());
-        goodsService.updateById(goods);
+        goodsService.changeStock(order.getGoodsId(), order.getNumber());
     }
 
     /** 取消订单时把券退回成可用，过期的标记为已失效 */
