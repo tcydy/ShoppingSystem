@@ -6,18 +6,24 @@ import cn.hutool.core.util.RandomUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.example.fusionsystem.common.PageResult;
 import com.example.fusionsystem.common.Result;
+import com.example.fusionsystem.enity.Account;
 import com.example.fusionsystem.enity.Address;
 import com.example.fusionsystem.enity.Coupon;
 import com.example.fusionsystem.enity.Goods;
+import com.example.fusionsystem.enity.OrderLog;
 import com.example.fusionsystem.enity.Orders;
 import com.example.fusionsystem.enity.UserCoupon;
 import com.example.fusionsystem.service.IAddressService;
 import com.example.fusionsystem.service.ICouponService;
 import com.example.fusionsystem.service.IGoodsService;
+import com.example.fusionsystem.service.IOrderLogService;
 import com.example.fusionsystem.service.IOrdersService;
 import com.example.fusionsystem.service.IUserCouponService;
 import com.example.fusionsystem.service.IUserNoticeService;
 import com.example.fusionsystem.service.IUserService;
+import com.example.fusionsystem.service.command.OrderCommand;
+import com.example.fusionsystem.service.command.OrderCommandFactory;
+import com.example.fusionsystem.service.command.OrderCommandInvoker;
 import com.example.fusionsystem.service.strategy.CouponDiscountStrategy;
 import com.example.fusionsystem.service.strategy.CouponStrategyFactory;
 import com.example.fusionsystem.utils.TokenUtils;
@@ -63,6 +69,15 @@ public class OrdersController {
 
     @Resource
     private IUserNoticeService userNoticeService;
+
+    @Resource
+    private IOrderLogService orderLogService;
+
+    @Resource
+    private OrderCommandFactory orderCommandFactory;
+
+    @Resource
+    private OrderCommandInvoker orderCommandInvoker;
 
     @Transactional
     @PostMapping
@@ -156,6 +171,10 @@ public class OrdersController {
                 // 修改商品状态
                 goods.setNumber(goods.getNumber() - orders.getNumber());
                 goodsService.updateById(goods);
+
+                Account current = TokenUtils.getCurrentUser();
+                orderCommandInvoker.execute(orderCommandFactory.create("CREATE", orders,
+                        current.getId(), current.getRole().name(), null, null, "下单"));
                 notifyOrder(orders, "已创建");
             }
 
@@ -192,61 +211,47 @@ public class OrdersController {
     @GetMapping("/pay")
     public Result pay(@RequestBody Orders o1) {
         Orders orders = ordersService.getById(o1.getId());
-        orders.setStatus(1);// 已支付
-        orders.setPayType(o1.getPayType());// 设置付款方式
-        orders.setPayTime(LocalDateTime.now());
-        orders.setUpdateTime(LocalDateTime.now());
-        ordersService.updateById(orders);
+        if (o1 == null) {
+            return Result.error("605", "订单不存在");
+        }
+
+        Account current = TokenUtils.getCurrentUser();
+        OrderCommand command = orderCommandFactory.create("PAY", orders, current.getId(),
+                current.getRole().name(), o1.getPayType(), null, null);
+        OrderLog log = orderCommandInvoker.execute(command);
+
         notifyOrder(orders, "已支付");
-        return Result.success();
+        return Result.success(log);
     }
 
     // 取消订单
-    @Transactional
     @GetMapping("/cancel/{id}")
     public Result cancel(@PathVariable Integer id) {
-        Orders orders = ordersService.getById(id);
-        orders.setUpdateTime(LocalDateTime.now());
-        // 未支付
-        if (orders.getStatus() == 0) {
-            orders.setStatus(4);
-            ordersService.updateById(orders);
+        Orders order = ordersService.getById(id);
+        if (order == null) {
+            return Result.error("605", "订单不存在");
         }
-        // 已支付未完成
-        else if (orders.getStatus() == 1 || orders.getStatus() == 2) {
-            orders.setStatus(5);
-            ordersService.updateById(orders);
-        }
-        // 已完成
-        else {
-            return Result.error("605", "商品已完成不可取消。");
-        }
-
-        // 恢复库存
-        Goods goods = goodsService.getById(orders.getGoodsId());
-        goods.setNumber(goods.getNumber() + orders.getNumber());
-        goodsService.updateById(goods);
-
-        if (orders.getUserCouponId() != null) {
-            UserCoupon userCoupon = userCouponService.getById(orders.getUserCouponId());
-            userCoupon.setStatus(1);
-            LocalDateTime now = LocalDateTime.now();
-            if (now.isBefore(userCoupon.getStartTime()) || now.isAfter(userCoupon.getEndTime())) {
-                userCoupon.setStatus(3);// 不在使用时间内
-            }
-            userCouponService.updateById(userCoupon);
-        }
-        notifyOrder(orders, "已取消");
-        return Result.success();
+        Account current = TokenUtils.getCurrentUser();
+        OrderCommand command = orderCommandFactory.create("CANCEL", order, current.getId(),
+                current.getRole().name(), null, null, "取消订单");
+        OrderLog log = orderCommandInvoker.execute(command);
+        notifyOrder(order, "已取消");
+        return Result.success(log);
     }
 
     // 待发货->待收货
     @GetMapping("/shipment/{id}")
     public Result shipment(@PathVariable Integer id) {
         Orders orders = ordersService.getById(id);
-        orders.setStatus(2);
-        orders.setUpdateTime(LocalDateTime.now());
-        ordersService.updateById(orders);
+
+        if (orders == null) {
+            return Result.error("605", "订单不存在");
+        }
+        Account current = TokenUtils.getCurrentUser();
+        OrderCommand command = orderCommandFactory.create("SHIP", orders, current.getId(),
+                current.getRole().name(), null, orders.getExpressNo(), "发货");
+        OrderLog log = orderCommandInvoker.execute(command);
+
         notifyOrder(orders, "已发货");
         return Result.success();
     }
@@ -254,12 +259,16 @@ public class OrdersController {
     // 订单完成
     @GetMapping("/receipt/{id}")
     public Result receipt(@PathVariable Integer id) {
-        Orders orders = ordersService.getById(id);
-        orders.setStatus(3);
-        orders.setUpdateTime(LocalDateTime.now());
-        ordersService.updateById(orders);
-        notifyOrder(orders, "已收货");
-        return Result.success();
+        Orders order = ordersService.getById(id);
+        if (order == null) {
+            return Result.error("605", "订单不存在");
+        }
+        Account current = TokenUtils.getCurrentUser();
+        OrderCommand command = orderCommandFactory.create("RECEIPT", order, current.getId(),
+                current.getRole().name(), null, null, "确认收货");
+        OrderLog log = orderCommandInvoker.execute(command);
+        notifyOrder(order, "已收货");
+        return Result.success(log);
     }
 
     // 保存评价
