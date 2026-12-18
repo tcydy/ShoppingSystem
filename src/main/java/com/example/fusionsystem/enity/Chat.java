@@ -21,6 +21,7 @@ import lombok.NoArgsConstructor;
 @TableName(value="chat")
 public class Chat {
 
+    @TableId(type = IdType.AUTO)
     private Integer id;
     private String text;
     private String type;

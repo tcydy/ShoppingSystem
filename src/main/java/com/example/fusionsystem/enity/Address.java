@@ -18,6 +18,7 @@ import lombok.NoArgsConstructor;
 @TableName(value="address")
 public class Address {
 
+    @TableId(type = IdType.AUTO)
     private Integer id;
 
     private String name;

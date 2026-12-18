@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 @TableName("order_log")
 public class OrderLog {
 
+    @TableId(type = IdType.AUTO)
     private Integer id;
     private Integer orderId;
     private String orderNo;

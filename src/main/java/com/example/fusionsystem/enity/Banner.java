@@ -18,6 +18,7 @@ import lombok.NoArgsConstructor;
 @TableName(value="banner")
 public class Banner {
 
+    @TableId(type = IdType.AUTO)
     private Integer id;
 
     private String name;

@@ -1,6 +1,8 @@
 package com.example.fusionsystem.enity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
 import lombok.AllArgsConstructor;
@@ -20,6 +22,7 @@ import java.time.LocalDateTime;
 public class Coupon{
 
     // 主键ID
+    @TableId(type = IdType.AUTO)
     private Integer id;
 
     // 券名称（如：新人满减券）

@@ -16,6 +16,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class Account {
 
+    @TableId(type = IdType.AUTO)
     private Integer id;
     private String username;
     private String password;

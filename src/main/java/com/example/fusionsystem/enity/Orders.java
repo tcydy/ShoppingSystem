@@ -1,7 +1,10 @@
 package com.example.fusionsystem.enity;
 
 import java.math.BigDecimal;
+
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.LocalDateTime;
@@ -17,6 +20,7 @@ import lombok.NoArgsConstructor;
 public class Orders {
 
     // 主键ID
+    @TableId(type = IdType.AUTO)
     private Integer id;
 
     // 订单编号(唯一流水号，如时间戳+随机数)

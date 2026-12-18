@@ -20,6 +20,7 @@ import lombok.NoArgsConstructor;
 @TableName(value="notice")
 public class Notice {
 
+    @TableId(type = IdType.AUTO)
     private Integer id;
 
     private String name;

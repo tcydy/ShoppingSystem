@@ -4,7 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.fasterxml.jackson.annotation.JsonFormat;
 
 import java.math.BigDecimal;
@@ -16,7 +18,9 @@ import java.time.LocalDateTime;
 @NoArgsConstructor 
 public class Cart {
 
+
     // 主键ID
+    @TableId(type = IdType.AUTO)
     private Integer id;
 
     // 所属用户ID

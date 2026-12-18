@@ -1,5 +1,7 @@
 package com.example.fusionsystem.enity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
@@ -14,6 +16,7 @@ import java.time.LocalDateTime;
 @TableName("user_notice")
 public class UserNotice {
 
+    @TableId(type = IdType.AUTO)
     private Integer id;
     private Integer userId;
     private Integer type; // 0=订单 / 1=系统
