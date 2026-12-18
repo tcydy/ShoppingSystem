@@ -1,0 +1,12 @@
+{
+    "name": "开发环境",
+    "values": [
+        {
+            "key": "baseUrl",
+            "value": "http://dev-cn.your-api-server.com",
+            "type": "default",
+            "enabled": true
+        }
+    ],
+    "_postman_variable_scope": "environment"
+}
