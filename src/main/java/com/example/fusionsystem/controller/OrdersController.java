@@ -96,6 +96,7 @@ public class OrdersController {
                 orders.setGoodsName(goods.getName());
                 orders.setGoodsImg(goods.getImg());
                 orders.setSellerId(goods.getSellerId());
+                orders.setShipPrice(goods.getShipPrice());
 
                 // 此用户不是管理员
                 if (userService.getById(TokenUtils.getCurrentUser().getId()) != null) {

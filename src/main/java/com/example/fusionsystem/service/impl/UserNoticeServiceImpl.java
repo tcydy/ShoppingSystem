@@ -1,7 +1,5 @@
 package com.example.fusionsystem.service.impl;
 
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.json.JSON;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 
@@ -9,9 +7,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.fusionsystem.common.WebSocketServer;
+import com.example.fusionsystem.enity.Account;
 import com.example.fusionsystem.enity.Orders;
 import com.example.fusionsystem.enity.UserNotice;
-import com.example.fusionsystem.mapper.UserCouponMapper;
 import com.example.fusionsystem.mapper.UserNoticeMapper;
 import com.example.fusionsystem.service.IUserNoticeService;
 import com.example.fusionsystem.utils.TokenUtils;
@@ -37,7 +35,10 @@ public class UserNoticeServiceImpl extends ServiceImpl<UserNoticeMapper, UserNot
 
     @Override
     public void pushOrderNotice(Orders orders, String action) {
-        if (orders == null || orders.getUserId() == null || orders.getSellerId() == null) {
+        if (orders == null) {
+            return;
+        }
+        if (orders.getUserId() == null && orders.getSellerId() == null) {
             return;
         }
 
@@ -47,34 +48,43 @@ public class UserNoticeServiceImpl extends ServiceImpl<UserNoticeMapper, UserNot
         String title = "订单" + action;
         String content = "订单 " + orders.getNo() + " " + action + "，当前状态：" + statusText;
 
-        UserNotice sellerNotice = new UserNotice();
-        sellerNotice.setUserId(orders.getSellerId());
-        sellerNotice.setType(0);
-        sellerNotice.setTitle(title);
-        sellerNotice.setContent(content);
-        sellerNotice.setOrderId(orders.getId());
-        sellerNotice.setOrderNo(orders.getNo());
+        // 买家：sys_user 表的 id，身份 0
+        if (orders.getUserId() != null) {
+            push(buildNotice(orders.getUserId(), UserNotice.ROLE_BUYER, title, content, orders));
+        }
 
-        UserNotice userNotice = new UserNotice();
-        userNotice.setUserId(orders.getUserId());
-        userNotice.setType(0);
-        userNotice.setTitle(title);
-        userNotice.setContent(content);
-        userNotice.setOrderId(orders.getId());
-        userNotice.setOrderNo(orders.getNo());
+        // 商家：sys_seller 表的 id，身份 1
+        if (orders.getSellerId() != null) {
+            push(buildNotice(orders.getSellerId(), UserNotice.ROLE_SELLER, title, content, orders));
+        }
+    }
 
-        // 买家
-        push(userNotice);
-
-        // 卖家
-        push(sellerNotice);
-
+    @Override
+    public void pushSystemNotice(Integer userId, int role, String title, String content) {
+        if (userId == null) {
+            return;
+        }
+        UserNotice notice = new UserNotice();
+        notice.setUserId(userId);
+        notice.setRole(role);
+        notice.setType(1);
+        notice.setTitle(title);
+        notice.setContent(content);
+        push(notice);
     }
 
     @Override
     public void push(UserNotice notice) {
-        if (notice.getUserId() == null) {
+        if (notice == null || notice.getUserId() == null) {
             return;
+        }
+        // role 是表的非空列，漏设会直接插入失败，这里兜底成买家并告警
+        if (notice.getRole() == null) {
+            notice.setRole(UserNotice.ROLE_BUYER);
+            log.warn("通知未指定身份 role，已按买家(0)落库：userId={}, title={}", notice.getUserId(), notice.getTitle());
+        }
+        if (notice.getType() == null) {
+            notice.setType(0);
         }
         try {
             notice.setIsRead(false);
@@ -82,30 +92,46 @@ public class UserNoticeServiceImpl extends ServiceImpl<UserNoticeMapper, UserNot
             userNoticeMapper.insert(notice);
 
             // 实时推送：推不出去不影响业务，消息已经在库里
-            JSONObject json = JSONUtil.parseObj(notice);;
+            JSONObject json = JSONUtil.parseObj(notice);
 
             boolean online = WebSocketServer.sendToUser(notice.getUserId(), json.toString());
-            log.info("订单通知已生成 userId={}, online={}, title={}", notice.getUserId(), online, notice.getTitle());
+            log.info("通知已生成 userId={}, role={}, online={}, title={}",
+                    notice.getUserId(), notice.getRole(), online, notice.getTitle());
         } catch (Exception e) {
             // 通知失败绝不能把订单主流程带崩
-            log.error("订单通知生成失败 userId={}, title={}", notice.getUserId(), notice.getTitle(), e);
+            log.error("通知生成失败 userId={}, role={}, title={}",
+                    notice.getUserId(), notice.getRole(), notice.getTitle(), e);
         }
     }
 
     @Override
     public long unreadCount() {
-        Integer userId = TokenUtils.getCurrentUser().getId();
+        Account current = TokenUtils.getCurrentUser();
         return this.count(new LambdaQueryWrapper<UserNotice>()
-                .eq(UserNotice::getUserId, userId)
+                .eq(UserNotice::getUserId, current.getId())
+                .eq(UserNotice::getRole, UserNotice.codeOf(current.getRole()))
                 .eq(UserNotice::getIsRead, false));
     }
 
     @Override
     public void readAll() {
-        Integer userId = TokenUtils.getCurrentUser().getId();
+        Account current = TokenUtils.getCurrentUser();
         this.update(new LambdaUpdateWrapper<UserNotice>()
-                .eq(UserNotice::getUserId, userId)
+                .eq(UserNotice::getUserId, current.getId())
+                .eq(UserNotice::getRole, UserNotice.codeOf(current.getRole()))
                 .eq(UserNotice::getIsRead, false)
                 .set(UserNotice::getIsRead, true));
+    }
+
+    private UserNotice buildNotice(Integer userId, int role, String title, String content, Orders orders) {
+        UserNotice notice = new UserNotice();
+        notice.setUserId(userId);
+        notice.setRole(role);
+        notice.setType(0);
+        notice.setTitle(title);
+        notice.setContent(content);
+        notice.setOrderId(orders.getId());
+        notice.setOrderNo(orders.getNo());
+        return notice;
     }
 }

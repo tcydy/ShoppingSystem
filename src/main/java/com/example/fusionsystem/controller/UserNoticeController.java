@@ -3,6 +3,7 @@ package com.example.fusionsystem.controller;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.fusionsystem.common.Result;
+import com.example.fusionsystem.enity.Account;
 import com.example.fusionsystem.enity.UserNotice;
 import com.example.fusionsystem.service.IUserNoticeService;
 import com.example.fusionsystem.utils.TokenUtils;
@@ -16,19 +17,21 @@ public class UserNoticeController {
     @Resource
     private IUserNoticeService userNoticeService;
 
-    // 我的通知分页：type 传 ORDER 只看订单，isRead 传 0/1 只看未读/已读
+    // 我的通知分页：type 传 0/1 只看订单/系统，isRead 传 0/1 只看未读/已读
     @GetMapping("/page")
     public Result findPage(@RequestParam(defaultValue = "1") Integer pageNum,
                            @RequestParam(defaultValue = "10") Integer pageSize,
                            @RequestParam(required = false) Integer type,
                            @RequestParam(required = false) Integer isRead) {
-        Integer userId = TokenUtils.getCurrentUser().getId();
+        Account current = TokenUtils.getCurrentUser();
 
         LambdaQueryWrapper<UserNotice> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(UserNotice::getUserId, userId)
+        // userId 在各身份表里独立自增，必须和 role 一起才能唯一定位收件人
+        wrapper.eq(UserNotice::getUserId, current.getId())
+               .eq(UserNotice::getRole, UserNotice.codeOf(current.getRole()))
                .orderByDesc(UserNotice::getCreateTime);
 
-        if (type!=null) {
+        if (type != null) {
             wrapper.eq(UserNotice::getType, type);
         }
         if (isRead != null) {
@@ -44,9 +47,9 @@ public class UserNoticeController {
 
     @PostMapping("/read/{id}")
     public Result read(@PathVariable Integer id) {
-        Integer userId = TokenUtils.getCurrentUser().getId();
+        Account current = TokenUtils.getCurrentUser();
         UserNotice notice = userNoticeService.getById(id);
-        if (notice == null || !userId.equals(notice.getUserId())) {
+        if (!belongsTo(notice, current)) {
             return Result.error("605", "通知不存在");
         }
         notice.setIsRead(true);
@@ -62,12 +65,20 @@ public class UserNoticeController {
 
     @DeleteMapping("/{id}")
     public Result delete(@PathVariable Integer id) {
-        Integer userId = TokenUtils.getCurrentUser().getId();
+        Account current = TokenUtils.getCurrentUser();
         UserNotice notice = userNoticeService.getById(id);
-        if (notice == null || !userId.equals(notice.getUserId())) {
+        if (!belongsTo(notice, current)) {
             return Result.error("605", "通知不存在");
         }
         userNoticeService.removeById(id);
         return Result.success();
+    }
+
+    /** 通知是否属于当前登录的这个人（id + 身份 双匹配） */
+    private boolean belongsTo(UserNotice notice, Account current) {
+        return notice != null
+                && current != null
+                && current.getId().equals(notice.getUserId())
+                && Integer.valueOf(UserNotice.codeOf(current.getRole())).equals(notice.getRole());
     }
 }

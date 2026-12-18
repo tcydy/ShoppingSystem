@@ -11,6 +11,7 @@ import com.example.fusionsystem.common.Constants;
 import com.example.fusionsystem.enity.Account;
 import com.example.fusionsystem.exception.ServiceException;
 import com.example.fusionsystem.service.IAdminService;
+import com.example.fusionsystem.service.ISellerService;
 import com.example.fusionsystem.service.IUserService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,6 +25,8 @@ public class JwtInterceptor implements  HandlerInterceptor {
     private IUserService userService;
     @Resource
     private IAdminService adminService;
+    @Resource
+    private ISellerService sellerService;
 
     @Bean
     public JwtInterceptor jwtInterceptor(){return new JwtInterceptor();}
@@ -60,6 +63,9 @@ public class JwtInterceptor implements  HandlerInterceptor {
             }
             if(StrUtil.equals(accountRole,"ROLE_ADMIN")) {
                 account = adminService.getById(Integer.valueOf(accountId));
+            }
+            if(StrUtil.equals(accountRole,"ROLE_SELLER")) {
+                account = sellerService.getById(Integer.valueOf(accountId));
             }
         }catch (JWTDecodeException j)
         {

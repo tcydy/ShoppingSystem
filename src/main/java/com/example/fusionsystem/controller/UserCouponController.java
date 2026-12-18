@@ -83,7 +83,7 @@ public class UserCouponController {
     public Result findPage(@RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "5") Integer pageSize,
             @RequestParam Boolean isUser, // t-只找该用户的，f-全部
-            @RequestParam(defaultValue = "0") Integer sort, // 0-更新时间，1-到期时间
+            @RequestParam(defaultValue = "0") Integer sort, // 0-领取时间，1-到期时间
             @RequestParam(defaultValue = "") String keyword) {
         log.info("分页查询：{},{},{},{},{}", pageNum, pageSize, isUser, sort, keyword);
         PageResult<UserCoupon> pageResult = userCouponService.findPage(pageNum, pageSize, isUser, sort, keyword);
