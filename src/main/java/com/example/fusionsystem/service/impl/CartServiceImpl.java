@@ -1,6 +1,7 @@
 package com.example.fusionsystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.fusionsystem.common.PageResult;
 import com.example.fusionsystem.enity.Cart;
@@ -8,9 +9,6 @@ import com.example.fusionsystem.enity.Goods;
 import com.example.fusionsystem.mapper.CartMapper;
 import com.example.fusionsystem.mapper.GoodsMapper;
 import com.example.fusionsystem.service.ICartService;
-import com.example.fusionsystem.utils.TokenUtils;
-import com.github.pagehelper.Page;
-import com.github.pagehelper.PageHelper;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -34,13 +32,12 @@ public class CartServiceImpl extends ServiceImpl<CartMapper, Cart> implements IC
     @Override
     public PageResult<Cart> findPage(Integer pageNum, Integer pageSize, String keyword, Integer userId) {
 
-        // 1.设置分页参数
-        PageHelper.startPage(pageNum, pageSize);
-        // 2.执行查询
-        List<Cart> cartList = cartMapper.list(pageNum, pageSize, keyword, userId);
-        // 3.解析查询结果，并封装
-        Page<Cart> p = (Page<Cart>) cartList;
-        return new PageResult<Cart>(p.getTotal(), p.getResult());
+        // 1.构建分页对象（MyBatis-Plus 分页插件自动生成 count 与 limit）
+        Page<Cart> page = new Page<>(pageNum, pageSize);
+        // 2.执行查询，结果与总条数会回填到 page
+        List<Cart> cartList = cartMapper.list(page, keyword, userId);
+        // 3.封装返回
+        return new PageResult<Cart>(page.getTotal(), cartList);
     }
 
     @Override

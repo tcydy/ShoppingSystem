@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Configuration;
 
 
 @Configuration
-@MapperScan("com.example.fusionsystem.Mapper")
+@MapperScan("com.example.fusionsystem.mapper")
 public class MyBatisPlusConfig {
     @Bean
     public MybatisPlusInterceptor myBatisPlusInterceptor()

@@ -4,6 +4,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.stereotype.Component;
+
+@Component
 public class CouponStrategyFactory {
     private final Map<Integer, CouponDiscountStrategy> map;
 

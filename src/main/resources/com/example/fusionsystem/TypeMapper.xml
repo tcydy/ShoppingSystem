@@ -21,7 +21,7 @@
       </collection>
   </resultMap>
 
-  <select id="findAllHot" resultType="typeWithGoodsMap">
+  <select id="findAllHot" resultMap="typeWithGoodsMap">
         <![CDATA[
         SELECT t.*, g.id g_id, g.name g_name, g.price g_price, g.img g_img, g.page_view g_page_view
         FROM (
