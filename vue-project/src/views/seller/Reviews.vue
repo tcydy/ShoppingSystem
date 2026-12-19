@@ -1,0 +1,212 @@
+<template>
+  <div class="reviews-page">
+    <div class="summary">
+      <div class="summary-item">
+        <span class="value">{{ reviews.length }}</span>
+        <span class="label">累计评价</span>
+      </div>
+      <div class="summary-item">
+        <span class="value">{{ avgRate || '-' }}</span>
+        <span class="label">平均评分</span>
+      </div>
+      <div class="summary-item">
+        <span class="value">{{ goodRate }}%</span>
+        <span class="label">好评率（≥4 星）</span>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <el-radio-group v-model="rateFilter" size="small">
+        <el-radio-button value="all">全部</el-radio-button>
+        <el-radio-button value="5">5 星</el-radio-button>
+        <el-radio-button value="4">4 星</el-radio-button>
+        <el-radio-button value="3">3 星</el-radio-button>
+        <el-radio-button value="2">2 星</el-radio-button>
+        <el-radio-button value="1">1 星</el-radio-button>
+      </el-radio-group>
+    </div>
+
+    <div v-loading="loading" class="review-list">
+      <div v-for="item in pagedReviews" :key="item.id" class="review-card">
+        <AppImage :src="item.goodsImg" class="goods-img" />
+        <div class="review-body">
+          <div class="review-head">
+            <span class="goods-name">{{ item.goodsName }}</span>
+            <el-rate :model-value="Number(item.userRate)" disabled size="small" />
+            <span class="review-time">{{ item.updateTime || item.createTime }}</span>
+          </div>
+          <p class="review-text">{{ item.userReview || '买家没有填写评价内容' }}</p>
+          <div class="review-footer">
+            <AppAvatar :src="item.userAvatarUrl" :size="22" />
+            <span class="buyer">{{ item.userNickname || '匿名买家' }}</span>
+            <span class="order-no">订单号：{{ item.no }}</span>
+            <el-button text type="primary" size="small" @click="router.push(`/seller/orders?orderId=${item.id}`)">
+              查看订单
+            </el-button>
+          </div>
+        </div>
+      </div>
+      <el-empty v-if="!loading && !pagedReviews.length" description="暂无评价" />
+    </div>
+
+    <div class="pager">
+      <el-pagination
+        v-if="filteredReviews.length > pageSize"
+        background
+        layout="prev, pager, next"
+        :total="filteredReviews.length"
+        :page-size="pageSize"
+        :current-page="pageNum"
+        @current-change="(page) => (pageNum = page)"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import request, { getAccount } from '@/utils/request'
+
+const router = useRouter()
+const account = getAccount()
+
+const allOrders = ref([])
+const loading = ref(false)
+const rateFilter = ref('all')
+const pageNum = ref(1)
+const pageSize = 5
+
+const reviews = computed(() => allOrders.value.filter((item) => item.userRate))
+
+const filteredReviews = computed(() => {
+  if (rateFilter.value === 'all') return reviews.value
+  return reviews.value.filter((item) => Number(item.userRate) === Number(rateFilter.value))
+})
+
+const pagedReviews = computed(() =>
+  filteredReviews.value.slice((pageNum.value - 1) * pageSize, pageNum.value * pageSize),
+)
+
+const avgRate = computed(() => {
+  if (!reviews.value.length) return ''
+  const sum = reviews.value.reduce((acc, item) => acc + Number(item.userRate), 0)
+  return (sum / reviews.value.length).toFixed(1)
+})
+
+const goodRate = computed(() => {
+  if (!reviews.value.length) return 0
+  const good = reviews.value.filter((item) => Number(item.userRate) >= 4).length
+  return Math.round((good / reviews.value.length) * 100)
+})
+
+async function loadOrders() {
+  loading.value = true
+  try {
+    // 商家收到的全部订单，前端筛出已评价的
+    const res = await request.get(`/orders/seller/${account.id}`)
+    if (String(res.code) === '200') allOrders.value = res.data || []
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadOrders)
+</script>
+
+<style scoped>
+.reviews-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.summary {
+  display: flex;
+  gap: 16px;
+}
+.summary-item {
+  flex: 1;
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.summary-item .value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+}
+.summary-item .label {
+  font-size: 12px;
+  color: #9ca3af;
+}
+.filter-row {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 20px;
+}
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100px;
+}
+.review-card {
+  display: flex;
+  gap: 14px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+.goods-img {
+  width: 62px;
+  height: 62px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #f2f3f5;
+}
+.review-body {
+  flex: 1;
+  min-width: 0;
+}
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.goods-name {
+  font-size: 14px;
+  color: #1f2937;
+}
+.review-time {
+  margin-left: auto;
+  font-size: 12px;
+  color: #9ca3af;
+}
+.review-text {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #4b5563;
+  line-height: 1.7;
+}
+.review-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+.buyer {
+  color: #6b7280;
+}
+.order-no {
+  margin-left: auto;
+}
+.pager {
+  display: flex;
+  justify-content: center;
+}
+</style>

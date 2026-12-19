@@ -1,201 +1,343 @@
-<script setup>
-import {useRouter,useRoute} from "vue-router";
-import {ref,onMounted} from "vue";
-import request from "@/utils/request.js";
-
-const router=useRouter()
-
-const route = useRoute()
-
-const typeId =ref(route.query.typeId)
-const keyword =ref(route.query.keyword)
-
-//表格数据
-const tableData=ref([])
-const total=ref(0)
-const pageNum=ref(1)
-const pageSize=ref(10)
-
-const sortBy = ref('all')
-
-//加载数据
-const load=()=>{
-  request.get("/goods/front/page",{
-    params:{
-      pageNum:pageNum.value,
-      pageSize:pageSize.value,
-      typeId:typeId.value,
-      sortBy:sortBy.value,
-      keyword:keyword.value,
-    }
-  }).then(res=>{
-    if(res.data){
-      tableData.value=res.data.records
-      total.value = res.data.total
-      console.log(res)
-    }
-  })
-}
-
-
-//分页大小变化
-const handleSizeChange=(size)=>{
-  pageSize.value=size
-  load()
-}
-
-//页码变化
-const handleCurrentChange=(current)=>{
-  pageNum.value=current
-  load()
-}
-
-const types = ref([])
-const loadType =()=>{
-  request.get('/type').then(res=>{
-    types.value = res.data
-    types.value.unshift({
-        id:0,
-        name:'全部分类'
-    })
-  })
-}
-
-const changeType = (id) =>{
-  typeId.value = id
-  load()
-}
-
-const changeSortBy = (item) =>{
-    sortBy.value = item
-    load()
-}
-
-const getProvine=(place)=>{
-  if(!place) return ''
-  return place?place.split('/')[0]:'';
-}
-
-const users = ref([])
-const getUser=(userId)=>{
-  return users.value.find(user=>Number(user.id)===Number(userId))||{}
-}
-const loadUser=()=>{
-    request.get('/user').then(res=>{
-        users.value = res.data
-    })
-}
-
-onMounted(() => {
-  load()
-  loadUser()
-  loadType()
-})
-
-</script>
-
 <template>
-  <div style="width:80%;margin:0 auto">
-    <div style="display:flex;gap:5px;margin-top:70px;padding:20px">
-      <div v-for="item in types" :key="item.id" style="height:50px;">
-        <el-card style="border-radius:50px;cursor: pointer;" @click="changeType(item.id)" :class="{'type-active':item.id == Number(typeId)}">
-          <span>{{ item.name }}</span>
-        </el-card>
-      </div>
-    </div>
-
-    <div style="width:100%;height:80px;background-color: #f4f4f4;border-radius: 10px;padding:20px;display: flex;align-items:center;gap:10px">
-      <span style="font-size:18px">排序方式:</span>
-      <button class="btn" :class="{'active':sortBy==='all'}" @click="changeSortBy('all')">综合排序</button>
-      <button class="btn" :class="{'active':sortBy==='date'}" @click="changeSortBy('date')">最新发布</button>
-      <button class="btn" :class="{'active':sortBy==='price'}" @click="changeSortBy('price')">价格优先</button>
-    </div>
-
-    <el-divider></el-divider>
-
-    <div>
-      <div style="display: grid;grid-template-columns:repeat(6,1fr);gap:20px;overflow: hidden">
-        <!-- 信息卡片 -->
-        <div 
-          style="height: 400px;width: 100%;background-color: white;overflow: hidden;border:1px solid #e5e5e5;border-radius: 8px;box-shadow: 0 2px 8px rgba(0,0,0,0.04);cursor: pointer;" 
-          v-for="item in tableData" :key="item.id" @click="router.push('/front/goodsDetail?id=' + item.id)"
+  <div class="search-page">
+    <aside class="type-panel">
+      <h3>商品分类</h3>
+      <ul>
+        <li :class="{ active: !filters.typeId }" @click="selectType(null)">全部分类</li>
+        <li
+          v-for="item in types"
+          :key="item.id"
+          :class="{ active: Number(filters.typeId) === item.id }"
+          @click="selectType(item.id)"
         >
-          <div style="height: 240px;width: 100%">
-            <AppImage :src="item.img" alt="" style="height:100%;width:100%;object-fit:cover;overflow: hidden"/>
-          </div>
-          <div style="padding: 10px;width: 100%;min-height: 100px">
-            <div style="display: flex;gap:5px;overflow: hidden">
-              <div style="width: 40px;text-decoration: underline;text-decoration-color: #ffe618;text-decoration-thickness: 8px;text-underline-offset: -4px;">
-                <span style="font-weight: bolder;white-space:nowrap;font-size: 16px">{{ item.shipment }}</span>
-              </div>
-              <div style="line-height: 1.4;overflow: hidden;overflow: hidden;text-overflow: ellipsis;white-space: nowrap">
-                <span style="font-size: 16px;font-weight: bolder">{{item.name}}</span>
-              </div>
-            </div>
-            <div style="display: flex;justify-content: space-between">
-              <div>
-                <span style="color: orangered">￥{{item.price}}</span>
-              </div>
-              <div>
-                <el-tag style="color: #409eff" type="place" effect="plain">{{getProvine(item.place)}}</el-tag>
-              </div>
-            </div>
-            <el-divider></el-divider>
-            <div style="display: flex;gap: 5px;align-items: center">
-              <div>
-                <AppAvatar :src="getUser(item.userId).avatarUrl" :size="30"/>
-              </div>
-              <div>
-                <span style="font-size: 14px;color: gray;">{{getUser(item.userId).nickname || getUser(item.userId).username || '未知用户'}}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+          {{ item.name }}
+        </li>
+      </ul>
+    </aside>
 
-    <div style="display: flex;justify-content: space-around;padding-top: 30px;">
-      <el-pagination
-        v-model:current-page="pageNum"
-        v-model:page-size="pageSize"
-        :page-sizes="[10,20,50,100]"
-        layout="total,sizes,prev,pager,next,jumper"
-        :total="total"
-        @size-change="handleSizeChange"
-        @current-change="handleCurrentChange"
-      />
-    </div>
+    <section class="list-panel">
+      <div class="toolbar">
+        <div class="sorts">
+          <span
+            v-for="item in sortOptions"
+            :key="item.value"
+            class="sort-item"
+            :class="{ active: filters.sortBy === item.value }"
+            @click="selectSort(item.value)"
+          >
+            {{ item.label }}
+          </span>
+        </div>
+        <div class="result-count">共 {{ total }} 件商品</div>
+      </div>
+
+      <div v-loading="loading" class="goods-grid">
+        <router-link
+          v-for="item in goods"
+          :key="item.id"
+          :to="`/front/goods/${item.id}`"
+          class="goods-card"
+        >
+          <AppImage :src="item.img" class="goods-img" />
+          <div class="goods-body">
+            <p class="goods-name">{{ item.name }}</p>
+            <p class="goods-meta">
+              <span>{{ item.place || '全国发货' }}</span>
+              <span>浏览 {{ item.pageView || 0 }}</span>
+            </p>
+            <p class="goods-price">
+              <span class="price">¥{{ formatMoney(item.price) }}</span>
+              <span v-if="item.rePrice" class="re-price">¥{{ formatMoney(item.rePrice) }}</span>
+            </p>
+          </div>
+        </router-link>
+      </div>
+
+      <el-empty v-if="!loading && !goods.length" description="没有找到相关商品" />
+
+      <div v-if="total > pageSize" class="pager">
+        <el-pagination
+          background
+          layout="prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="pageNum"
+          @current-change="changePage"
+        />
+      </div>
+    </section>
   </div>
 </template>
 
-<style scoped lang="scss">
+<script setup>
+import { reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import request from '@/utils/request'
+import { pickRows, pickTotal } from '@/utils/page'
+import { formatMoney } from '@/utils/dict'
 
+const route = useRoute()
+const router = useRouter()
 
+const sortOptions = [
+  { label: '综合', value: 'all' },
+  { label: '最新', value: 'date' },
+  { label: '价格从低到高', value: 'price' },
+]
 
-:deep(.el-card__body){
-    padding:10px;
+const types = ref([])
+const goods = ref([])
+const total = ref(0)
+const pageNum = ref(1)
+const pageSize = 12
+const loading = ref(false)
+
+const filters = reactive({
+  keyword: '',
+  typeId: null,
+  sortBy: 'all',
+})
+
+async function loadTypes() {
+  const res = await request.get('/type')
+  if (String(res.code) === '200') {
+    types.value = (res.data || []).filter((item) => item.status !== false)
+  }
 }
 
-.type-active{
-    background-color: #ffe610;
-    color:#151111
-}
-
-.btn{
-    width: 80px;
-    height: 40px;
-    border:none;
-    border-radius: 10px;
-    background-color: white;
-    color:#151111;
-    cursor: pointer;
-
-    &.active{
-      background-color: chocolate;
-      color:white;        
+async function loadGoods() {
+  loading.value = true
+  try {
+    // 后端 typeId / sortBy 都是必填参数，未选分类时必须传 0
+    const params = {
+      pageNum: pageNum.value,
+      pageSize,
+      keyword: filters.keyword || '',
+      typeId: filters.typeId || 0,
+      sortBy: filters.sortBy || 'all',
     }
+
+    const res = await request.get('/goods/front/page', { params })
+    if (String(res.code) === '200') {
+      goods.value = pickRows(res)
+      total.value = pickTotal(res)
+    }
+  } finally {
+    loading.value = false
+  }
 }
 
+function buildQuery() {
+  const query = {}
+  if (filters.keyword) query.keyword = filters.keyword
+  if (filters.typeId) query.typeId = filters.typeId
+  if (filters.sortBy && filters.sortBy !== 'all') query.sortBy = filters.sortBy
+  if (pageNum.value > 1) query.pageNum = pageNum.value
+  return query
+}
 
+function apply(resetPage = true) {
+  if (resetPage) pageNum.value = 1
+  router.push({ path: '/front/goods', query: buildQuery() })
+}
 
+function selectType(id) {
+  filters.typeId = id
+  apply()
+}
+
+function selectSort(value) {
+  filters.sortBy = value
+  apply()
+}
+
+function changePage(page) {
+  pageNum.value = page
+  router.push({ path: '/front/goods', query: buildQuery() })
+}
+
+function readQuery() {
+  filters.keyword = route.query.keyword ? String(route.query.keyword) : ''
+  filters.typeId = route.query.typeId ? Number(route.query.typeId) : null
+  filters.sortBy = route.query.sortBy ? String(route.query.sortBy) : 'all'
+  pageNum.value = route.query.pageNum ? Number(route.query.pageNum) : 1
+}
+
+watch(
+  () => route.query,
+  () => {
+    readQuery()
+    loadGoods()
+  },
+  { immediate: true },
+)
+
+loadTypes()
+</script>
+
+<style scoped>
+.search-page {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.type-panel {
+  width: 180px;
+  flex-shrink: 0;
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px 12px;
+}
+.type-panel h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: #111827;
+  padding-left: 6px;
+}
+.type-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.type-panel li {
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #4b5563;
+  cursor: pointer;
+  margin-bottom: 2px;
+}
+.type-panel li:hover {
+  background: #f5f7fa;
+}
+.type-panel li.active {
+  background: #eef2ff;
+  color: #4f46e5;
+  font-weight: 600;
+}
+.list-panel {
+  flex: 1;
+  min-width: 0;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+.sorts {
+  display: flex;
+  gap: 6px;
+}
+.sort-item {
+  font-size: 13px;
+  color: #4b5563;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  background: #f5f7fa;
+}
+.sort-item.active {
+  background: #4f46e5;
+  color: #fff;
+}
+.price-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.price-input {
+  width: 92px;
+}
+.sep {
+  color: #9ca3af;
+}
+.result-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: #9ca3af;
+}
+.goods-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  min-height: 80px;
+}
+.goods-card {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid #f0f1f4;
+  transition: all 0.2s;
+}
+.goods-card:hover {
+  border-color: #c7d2fe;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.12);
+  transform: translateY(-2px);
+}
+.goods-img {
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  background: #f2f3f5;
+  display: block;
+}
+.goods-body {
+  padding: 10px 12px 14px;
+}
+.goods-name {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  height: 36px;
+  color: #1f2937;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.goods-meta {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+.goods-price {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.price {
+  color: #ef4444;
+  font-size: 16px;
+  font-weight: 600;
+}
+.re-price {
+  color: #9ca3af;
+  font-size: 12px;
+  text-decoration: line-through;
+}
+.pager {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+@media (max-width: 1000px) {
+  .goods-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .type-panel {
+    display: none;
+  }
+}
 </style>

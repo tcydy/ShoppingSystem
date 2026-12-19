@@ -1,440 +1,302 @@
-<script setup>
-
-//表格数据
-import {reactive, ref,shallowRef,onMounted} from "vue";
-import request from "@/utils/request.js";
-import {ElMessage, ElMessageBox} from "element-plus";
-import {Delete, Edit, Plus, Search, UploadFilled} from "@element-plus/icons-vue";
-
-
-//引入富文本组件
-import '@wangeditor/editor/dist/css/style.css'
-
-import axios from "axios"
-import {regionData} from "element-china-area-data";
-
-
-//表格数据
-const tableData=ref([])
-const total=ref(0)
-const pageNum=ref(1)
-const pageSize=ref(10)
-
-
-//搜索条件
-const searchForm=reactive({
-  keyword:'',
-})
-
-//表单数据
-const form=ref({})
-const dialogFormVisible=ref(false)
-const multipleSection=ref([])
-
-
-
-//加载数据
-const load=()=>{
-  request.get("/orders/page",{
-    params:{
-      pageNum:pageNum.value,
-      pageSize:pageSize.value,
-      keyword:searchForm.keyword,
-    }
-  }).then(res => {
-    console.log('res:', res)  // 调试用
-    if (res.code !== '200') {
-        ElMessage.error(res.message)
-        return
-    }
-    if(res.data){
-        tableData.value = res.data.records
-        total.value = res.data.total
-        //console.log('加载订单数据:', tableData)  // 调试用
-    }
-  })
-}
-
-
-//保存
-const save=()=>{
-  if(Array.isArray(form.value.address)){
-    form.value.address=form.value.address.join('/');
-    console.log('存在地址:', form.value.address)
-  }
-  else{
-    console.log('不存在地址:', form.value.address)
-    form.value.address = form.value.address || '';
-  }
-  console.log('保存数据:', form)
-
-  request.post("/orders",form.value).then(res=>{
-    if(res.code==='200'){
-      ElMessage.success("保存成功")
-      dialogFormVisible.value=false
-      load()
-    }else{
-      ElMessage.error("保存失败")
-    }
-  })
-}
-
-//添加
-const handleAdd=(row)=>{
-  form.value={}
-  dialogFormVisible.value=true
-}
-
-//编辑
-const handleEdit=(row)=>{
-  form.value=JSON.parse(JSON.stringify(row))
-
-  if(form.value.address){
-    form.value.address=form.value.address.split('/');
-  }else{
-    form.value.address=[];
-  }
-  dialogFormVisible.value=true
-}
-
-//删除
-const del=(id)=>{
-  request.delete("/orders/"+id).then(res=>{
-    if(res.code==='200'){
-      ElMessage.success("删除成功")
-      load()
-    }else{
-      ElMessage.error("删除失败")
-    }
-  })
-}
-
-//批量删除
-const delBatch=()=>{
-  if(multipleSection.value.length===0){
-    ElMessage.warning("请至少选择一条记录")
-    return
-  }
-  const ids=multipleSection.value.map(v=>v.id)
-  request.post("/orders/del/batch",ids).then(res=>{
-    if(res.code=='200'){
-      ElMessage.success("批量删除成功")
-      load()
-    }else{
-      ElMessage.error("批量删除失败")
-    }
-  })
-}
-
-//重置搜索
-const reset=()=>{
-  searchForm.keyword=""
-  load()
-}
-
-//表格选择变化
-const handleSelectionChange=(val)=>{
-  multipleSection.value=val;
-}
-
-//分页大小变化
-const handleSizeChange=(size)=>{
-  pageSize.value=size
-  load()
-}
-
-//页码变化
-const handleCurrentChange=(current)=>{
-  pageNum.value=current
-  load()
-}
-
-//确认删除
-const confirmDelete=(id)=>{
-  ElMessageBox.confirm(
-      '确定要删除这条数据吗？',
-      '警告',
-      {
-        confirmButtonText:'确定',
-        cancelButtonText:'取消',
-        type:'warning',
-      }
-  )
-      .then(()=>{
-        del(id)
-      })
-}
-
-//确认批量删除
-const confirmBatchDelete=()=>{
-  if(multipleSection.value.length===0){
-    ElMessage.warning("请至少选择一条记录")
-    return
-  }
-  ElMessageBox.confirm(
-      '确定要批量删除这些数据吗？',
-      '警告',
-      {
-        confirmButtonText:'确定',
-        cancelButtonText:'取消',
-        type:'warning',
-      }
-  )
-      .then(()=>{
-        delBatch()
-      })
-}
-
-//加载商品
-const goods=ref([])
-const loadGoods=()=>{
-  request.get('/goods').then(res=>{
-    goods.value=res.data;
-  })
-}
-
-//加载用户
-const users=ref([])
-const loadUser=()=>{
-  request.get('/user').then(res=>{
-    users.value=res.data;
-  })
-}
-const getUserNickname=(userId)=>{
-  const user=users.value.find(item=>Number(item.id)===Number(userId));
-  return user ? user.nickname : '';
-};
-
-// 选中回调：val = 当前选中的 商品id
-const handleSelect = (val) => {
-  //根据id在商品列表中找到对应商品
-  const target = goods.value.find( item => item.id === val )
-  if (target) {
-    form.value.itemId = target.id    // 赋值ID
-    form.value.itemName = target.name// 赋值名称
-  }
-}
-
-onMounted(() => { 
-    load()
-    loadGoods()
-    loadUser()
-})
-
-</script>
 <template>
-  <div class="content-container">
-    <!--搜索区域-->
-    <div class="header-section">
-      <el-input v-model="searchForm.keyword" placeholder="请输入订单号" clear="filter-input" :prefix-icon="Search" clearable />
-      <el-button class="ml-10" plain type="primary" @click="load">搜索</el-button>
-      <el-button plain type="info" @click="reset">重置</el-button>
-    </div>
-
-    <!--操作按钮区域-->
-    <div class="toolbar-section">
-      <el-button plain type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-      <el-button plain type="danger" @click="confirmBatchDelete" :icon="Delete">批量删除</el-button>
-    </div>
-
-    <!--表格区域-->
-    <el-card>
-      <el-table :data="tableData" @selection-change="handleSelectionChange">
-        <el-table-column type="selection" width="60" align="center" />
-
-        <el-table-column prop="id" label="ID" width="80" align="center" />
-        <el-table-column prop="no" label="订单号" width="300" align="center" />
-        <el-table-column prop="itemName" label="商品名称" />
-
-        <el-table-column label="商品图片" width="120" align="center">
-          <template #default="scope">
-            <AppImage
-              style="width: 80px; height: 80px"
-              :src="scope.row.itemImg"
-              :preview-src-list="[scope.row.itemImg]"
-              :preview-teleported="true"
-            />
+  <div class="orders-page">
+    <div class="toolbar">
+      <el-tabs v-model="activeTab" class="tabs" @tab-change="onTabChange">
+        <el-tab-pane label="全部" name="all" />
+        <el-tab-pane label="待付款" name="0" />
+        <el-tab-pane label="待发货" name="1" />
+        <el-tab-pane label="待收货" name="2" />
+        <el-tab-pane label="已完成" name="3" />
+        <el-tab-pane label="已取消" name="4" />
+        <el-tab-pane label="待退款" name="5" />
+        <el-tab-pane label="已退款" name="6" />
+      </el-tabs>
+      <div class="search">
+        <el-input v-model="keyword" placeholder="订单号 / 商品名称" clearable style="width: 230px" @keyup.enter="applySearch">
+          <template #append>
+            <el-button @click="applySearch"><el-icon><Search /></el-icon></el-button>
           </template>
-        </el-table-column>
-
-        <el-table-column label="卖家">
-          <template #default="scope">
-            <span>{{ getUserNickname(scope.row.fromId) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="买家">
-          <template #default="scope">
-            <span>{{ getUserNickname(scope.row.toId) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="price" label="价格" />
-        <el-table-column prop="time" label="下单时间" />
-        <el-table-column prop="status" label="状态" />
-
-        <el-table-column label="买家评分" width="120" align="center">
-          <template #default="scope">
-            <el-rate
-              v-model="scope.row.toRate"
-              disabled
-              show-score
-              text-color="#ff9900"
-            />
-          </template>
-        </el-table-column>
-
-        <el-table-column prop="toReview" label="买家评价" />
-        <el-table-column prop="address" label="省市区" />
-        <el-table-column prop="info" label="详细地址" />
-        <el-table-column prop="name" label="收货人姓名" />
-        <el-table-column prop="phone" label="收货人联系方式" />
-
-        <el-table-column label="操作" width="120" align="center" fixed="right">
-          <template #default="scope">
-            <el-tooltip content="编辑" placement="top" :effect="'light'">
-              <el-button circle type="primary" :icon="Edit" @click="handleEdit(scope.row)" />
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top" :effect="'light'">
-              <el-button circle type="danger" :icon="Delete" @click="confirmDelete(scope.row.id)" />
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <!--分页区域-->
-      <div class="pagination-section">
-        <el-pagination
-          v-model:current-page="pageNum"
-          v-model:page-size="pageSize"
-          :page-sizes="[10,20,50,100]"
-          layout="total,sizes,prev,pager,next,jumper"
-          :total="total"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-        />
+        </el-input>
       </div>
-    </el-card>
+    </div>
 
-    <!--表单对话框-->
-    <el-dialog
-      v-model="dialogFormVisible"
-      :title="form.id ? '编辑' : '新增'"
-      width="50%"
-      destroy-on-close
-      center
-    >
-      <el-form :model="form" label-width="120px">
-        <el-form-item label="订单号" required>
-          <el-input v-model="form.no" placeholder="请输入" style="width: 240px" />
-        </el-form-item>
+    <el-table v-loading="loading" :data="list" style="width: 100%">
+      <el-table-column prop="no" label="订单号" min-width="170" />
+      <el-table-column label="商品" min-width="200">
+        <template #default="{ row }">
+          <div class="goods-cell">
+            <AppImage :src="row.goodsImg" class="goods-img" />
+            <span class="goods-name">{{ row.goodsName }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column prop="userNickname" label="买家" width="110" />
+      <el-table-column prop="sellerNickname" label="商家" width="110" />
+      <el-table-column label="实付" width="105">
+        <template #default="{ row }">¥{{ formatMoney(row.payAmount) }}</template>
+      </el-table-column>
+      <el-table-column label="状态" width="96">
+        <template #default="{ row }">
+          <el-tag size="small" :type="orderStatusType(row.status)">{{ orderStatusText(row.status) }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="createTime" label="下单时间" width="160" />
+      <el-table-column label="操作" width="100" fixed="right">
+        <template #default="{ row }">
+          <el-button text type="primary" size="small" @click="openDetail(row)">详情</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
 
-        <el-form-item label="商品" required>
-          <el-select v-model="form.itemName" placeholder="请选择" style="width: 240px" @change="handleSelect">
-            <el-option
-              v-for="item in goods"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id"
-            />
-          </el-select>
-        </el-form-item>
+    <el-empty v-if="!loading && !list.length" description="暂无订单" :image-size="70" />
 
-        <el-form-item label="卖家" required>
-          <el-select v-model="form.fromId" placeholder="请选择" style="width: 240px" @change="handleSelect">
-            <el-option
-              v-for="item in users"
-              :key="item.id"
-              :label="item.nickname"
-              :value="item.id"
-            />
-          </el-select>
-        </el-form-item>
+    <div class="pager">
+      <el-pagination
+        v-if="total > pageSize"
+        background
+        layout="prev, pager, next"
+        :total="total"
+        :page-size="pageSize"
+        :current-page="pageNum"
+        @current-change="changePage"
+      />
+    </div>
 
-        <el-form-item label="买家" required>
-          <el-select v-model="form.toId" placeholder="请选择" style="width: 240px" @change="handleSelect">
-            <el-option
-              v-for="item in users"
-              :key="item.id"
-              :label="item.nickname"
-              :value="item.id"
-            />
-          </el-select>
-        </el-form-item>
+    <el-drawer v-model="drawer" title="订单详情" size="500px">
+      <template v-if="current">
+        <div class="block">
+          <h4>订单信息</h4>
+          <p><span>订单号</span>{{ current.no }}</p>
+          <p><span>状态</span>
+            <el-tag size="small" :type="orderStatusType(current.status)">
+              {{ orderStatusText(current.status) }}
+            </el-tag>
+          </p>
+          <p><span>下单时间</span>{{ current.createTime }}</p>
+          <p><span>支付方式</span>{{ payTypeText(current.payType) }}</p>
+          <p><span>支付时间</span>{{ current.payTime || '-' }}</p>
+          <p><span>快递单号</span>{{ current.expressNo || '-' }}</p>
+        </div>
 
-        <el-form-item label="价格" required>
-          <el-input v-model="form.price" type="number" placeholder="请输入" style="width: 240px" />
-        </el-form-item>
+        <div class="block">
+          <h4>买卖双方</h4>
+          <p><span>买家</span>{{ current.userNickname || '-' }}（ID {{ current.userId }}）</p>
+          <p><span>商家</span>{{ current.sellerNickname || '-' }}（ID {{ current.sellerId }}）</p>
+          <p><span>收货人</span>{{ current.addressName || '-' }} {{ current.addressPhone || '' }}</p>
+          <p><span>地址</span>{{ current.addressAddress }}{{ current.addressInfo }}</p>
+        </div>
 
-        <el-form-item label="支付时间" required>
-          <el-date-picker
-            v-model="form.time"
-            type="datetime"
-            placeholder="选择日期时间"
-            style="width: 240px"
-          />
-        </el-form-item>
+        <div class="block">
+          <h4>金额</h4>
+          <p><span>商品总价</span>¥{{ formatMoney(current.totalAmount) }}</p>
+          <p><span>运费</span>¥{{ formatMoney(current.shipPrice) }}</p>
+          <p><span>实付</span><b class="pay">¥{{ formatMoney(current.payAmount) }}</b></p>
+        </div>
 
-        <el-form-item label="买家评分">
-          <el-rate v-model="form.toRate" show-score text-color="#ff9900" />
-        </el-form-item>
-
-        <el-form-item label="买家评价" required>
-          <el-input v-model="form.toReview" type="textarea" placeholder="请输入" />
-        </el-form-item>
-
-        <el-form-item label="省市区" required>
-          <el-cascader
-            v-model="form.address"
-            :options="regionData"
-            :props="{value:'label'}"
-            placeholder="请选择"
-            clearable
-            style="width:100%"
-          />
-        </el-form-item>
-
-        <el-form-item label="详细地址" required>
-          <el-input v-model="form.info" type="textarea" placeholder="请输入" />
-        </el-form-item>
-
-        <el-form-item label="收货人姓名" required>
-          <el-input v-model="form.name" type="text" placeholder="请输入" />
-        </el-form-item>
-
-        <el-form-item label="收货人联系方式" required>
-          <el-input v-model="form.phone" type="text" placeholder="请输入" />
-        </el-form-item>
-      </el-form>
-
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="dialogFormVisible = false">取消</el-button>
-          <el-button type="primary" @click="save">确定</el-button>
+        <div class="block">
+          <h4>操作流水</h4>
+          <el-timeline v-if="logs.length">
+            <el-timeline-item
+              v-for="(log, index) in logs"
+              :key="log.id"
+              :timestamp="log.createTime"
+              :type="log.undone ? 'info' : 'primary'"
+            >
+              <div class="log-row">
+                <span>{{ log.actionName }}</span>
+                <el-tag v-if="log.undone" size="small" type="info">已撤销</el-tag>
+                <el-button
+                  v-else-if="index === 0"
+                  text
+                  type="danger"
+                  size="small"
+                  @click="undo(log)"
+                >
+                  撤销此操作
+                </el-button>
+              </div>
+              <div class="log-meta">
+                {{ roleText(log.operatorRole) }} · 状态 {{ orderStatusText(log.beforeStatus) }} →
+                {{ orderStatusText(log.afterStatus) }}
+              </div>
+            </el-timeline-item>
+          </el-timeline>
+          <el-empty v-else description="暂无操作记录" :image-size="50" />
+          <p v-if="logs.length > 1" class="undo-tip">仅支持撤销最近一次可撤销的操作</p>
         </div>
       </template>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 
-<style scoped>
+<script setup>
+import { onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Search } from '@element-plus/icons-vue'
+import request from '@/utils/request'
+import { pickRows, pickTotal } from '@/utils/page'
+import { formatMoney, orderStatusText, orderStatusType, payTypeText } from '@/utils/dict'
 
-.image-item{
-  position: relative;
+const activeTab = ref('all')
+const keyword = ref('')
+const list = ref([])
+const total = ref(0)
+const pageNum = ref(1)
+const pageSize = 10
+const loading = ref(false)
+
+const drawer = ref(false)
+const current = ref(null)
+const logs = ref([])
+
+function roleText(role) {
+  if (role === 'ROLE_SELLER') return '商家'
+  if (role === 'ROLE_ADMIN') return '管理员'
+  return '买家'
 }
-.delete-btn{
-  position: absolute;
-  top:-8px;
-  right: -8px;
-  transform:scale(0.8);
+
+async function loadList() {
+  loading.value = true
+  try {
+    const params = { pageNum: pageNum.value, pageSize }
+    if (activeTab.value !== 'all') params.status = Number(activeTab.value)
+    if (keyword.value) {
+      if (/^\d+$/.test(keyword.value)) params.no = keyword.value
+      else params.goodsName = keyword.value
+    }
+    const res = await request.get('/orders/findPage', { params })
+    if (String(res.code) === '200') {
+      list.value = pickRows(res)
+      total.value = pickTotal(res)
+    }
+  } finally {
+    loading.value = false
+  }
 }
-/* 搜索栏布局 */
-.header-section {
+
+function onTabChange() {
+  pageNum.value = 1
+  loadList()
+}
+
+function applySearch() {
+  pageNum.value = 1
+  loadList()
+}
+
+function changePage(page) {
+  pageNum.value = page
+  loadList()
+}
+
+async function loadLogs(orderId) {
+  const res = await request.get(`/orderLog/list/${orderId}`)
+  logs.value = String(res.code) === '200' ? res.data || [] : []
+}
+
+async function openDetail(row) {
+  current.value = row
+  drawer.value = true
+  await loadLogs(row.id)
+}
+
+function undo(log) {
+  ElMessageBox.confirm(
+    `确定撤销「${log.actionName}」吗？撤销后订单将回到操作前状态，并通知买家。`,
+    '撤销操作',
+    { type: 'warning' },
+  )
+    .then(async () => {
+      const res = await request.post(`/orderLog/undo/${log.id}`)
+      if (String(res.code) === '200') {
+        ElMessage.success('已撤销')
+        await loadList()
+        const detail = await request.get(`/orders/${current.value.id}`)
+        if (String(detail.code) === '200') current.value = detail.data
+        await loadLogs(current.value.id)
+      }
+    })
+    .catch(() => {})
+}
+
+onMounted(loadList)
+</script>
+
+<style scoped>
+.orders-page {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 22px 20px;
+}
+.toolbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 15px;
+  gap: 16px;
 }
-
-.header-section .el-input {
-  width: 280px;
+.tabs {
+  flex: 1;
+}
+.search {
+  padding-top: 8px;
+}
+.goods-cell {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.goods-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #f2f3f5;
+}
+.goods-name {
+  font-size: 13px;
+  color: #1f2937;
+}
+.pager {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.block {
+  margin-bottom: 20px;
+}
+.block h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #111827;
+}
+.block p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #4b5563;
+  display: flex;
+  gap: 12px;
+}
+.block p span {
+  width: 76px;
+  flex-shrink: 0;
+  color: #9ca3af;
+}
+.block .pay {
+  color: #ef4444;
+  font-size: 16px;
+}
+.log-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.log-meta {
+  font-size: 12px;
+  color: #9ca3af;
+  margin-top: 4px;
+}
+.undo-tip {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #9ca3af;
 }
 </style>

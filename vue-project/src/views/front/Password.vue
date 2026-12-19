@@ -1,160 +1,97 @@
-<script setup>
-
-// 路由实例
-import {reactive, ref} from "vue";
-import {useRouter} from "vue-router";
-import {ElMessage} from "element-plus";
-import request from "@/utils/request.js";
-const router = useRouter()
-
-// 表单引用
-const passFormRef = ref(null)
-
-// 表单数据
-const form = reactive({
-  password: '',
-  newPassword: '',
-  confirmPassword: ''
-})
-
-
-// 表单验证规则
-const rules = {
-  password: [
-    {required: true, message: '请输入原密码', trigger: 'blur'},
-    {min: 3, max: 10, message: '长度在 3 到 10 个字符', trigger: 'blur'}
-  ],
-  newPassword: [
-    {required: true, message: '请输入新密码', trigger: 'blur'},
-    {min: 3, max: 10, message: '长度在 3 到 10 个字符', trigger: 'blur'}
-  ],
-  confirmPassword: [
-    {required: true, message: '请输入确认密码', trigger: 'blur'},
-    {min: 3, max: 10, message: '长度在 3 到 10 个字符', trigger: 'blur'}
-  ]
-}
-
-//保存方法
-const save=()=>{
-  //表单校验合法
-  passFormRef.value.validate((valid)=>{
-    //如果合法
-    if(valid){
-      //检查两次密码是否一致
-      if(form.newPassword!==form.confirmPassword){
-        ElMessage.error('两次输入的新密码不相同')
-        return false;
-      }
-      //发送请求
-      request.post('/web/password',form).then(res=>{
-        if(res.code==='200'){
-          ElMessage.success('密码修改成功')
-          //清除本地存储
-          localStorage.removeItem('account')
-          //延迟跳转，让用户看到提示信息
-          setTimeout(()=>{
-            router.push('/login')
-          },1500)
-        }else{
-          ElMessage.error(res.msg);
-        }
-      })
-    }
-  })
-}
-
-</script>
-
 <template>
-  <div class="password-container">
-    <el-card class="password-card">
-      <el-form
-          ref="passFormRef"
-          :model="form"
-          :rules="rules"
-          label-width="120px">
-
+  <div class="password-page">
+    <div class="card">
+      <h2>修改密码</h2>
+      <p class="tip">修改成功后需要重新登录</p>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="96px" style="max-width: 460px">
         <el-form-item label="原密码" prop="password">
-          <el-input
-              v-model="form.password"
-              placeholder="请输入当前密码"
-              autocomplete="off"
-              show-password
-          ></el-input>
+          <el-input v-model="form.password" type="password" show-password placeholder="请输入原密码" />
         </el-form-item>
-
-        <el-form-item label="新密码"prop="newPassword">
-          <el-input
-              v-model="form.newPassword"
-              placeholder="请输入新密码"
-              autocomplete="off"
-              show-password>
-          </el-input>
+        <el-form-item label="新密码" prop="newPassword">
+          <el-input v-model="form.newPassword" type="password" show-password placeholder="4-32 位字符" />
         </el-form-item>
-
-
-        <el-form-item label="确认新密码"prop="confirmPassword">
-          <el-input
-              v-model="form.confirmPassword"
-              placeholder="请再次输入新密码"
-              autocomplete="off"
-              show-password>
-          </el-input>
+        <el-form-item label="确认新密码" prop="confirmPassword">
+          <el-input v-model="form.confirmPassword" type="password" show-password placeholder="请再次输入新密码" />
         </el-form-item>
-
         <el-form-item>
-          <el-button type="primary"@click="save">确认修改密码</el-button>
-          <el-button @click="passFormRef.resetFields()">重置</el-button>
+          <el-button type="primary" :loading="submitting" @click="submit">确认修改</el-button>
+          <el-button @click="router.back()">返回</el-button>
         </el-form-item>
       </el-form>
-      <div class="password-tips">
-        <p>密码安全提示：</p>
-        <ul>
-          <li>密码长度至少3位字符</li>
-          <li>建议使用字母、数字和特殊字符的组合</li>
-          <li>定期更换密码可以提高账户安全性</li>
-        </ul>
-      </div>
-    </el-card>
+    </div>
   </div>
 </template>
 
-<style scoped lang="scss" >
-.password-container{
-  padding: 20px;
+<script setup>
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import request, { clearAccount } from '@/utils/request'
+import { LOGIN_BY_ROLE } from '@/router/index.js'
+import { getAccount } from '@/utils/request'
 
-  .password-card{
-    max-width: 600px;
-    margin:0 auto;
+const router = useRouter()
+const formRef = ref(null)
+const submitting = ref(false)
+const form = reactive({ password: '', newPassword: '', confirmPassword: '' })
 
-    .el-form{
-      margin-top:20px;
-    }
-
-    .password-tips{
-      margin-top:30px;
-      padding-top:20px;
-      border-top:1px dashed #eee;
-
-      p{
-        font-size: 14px;
-        color:#606266;
-        margin-bottom: 10px;
-        display: flex;
-        align-items: center;
-      }
-
-      ul{
-        padding-left: 20px;
-        margin:0;
-        li{
-          font-size: 13px;
-          color: #909399;
-          line-height: 1.8;
-        }
-      }
-    }
-  }
+const rules = {
+  password: [{ required: true, message: '请输入原密码', trigger: 'blur' }],
+  newPassword: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 4, max: 32, message: '密码长度为 4-32 个字符', trigger: 'blur' },
+  ],
+  confirmPassword: [
+    { required: true, message: '请再次输入新密码', trigger: 'blur' },
+    {
+      validator: (rule, value, callback) => {
+        if (value !== form.newPassword) callback(new Error('两次输入的新密码不一致'))
+        else callback()
+      },
+      trigger: 'blur',
+    },
+  ],
 }
 
+async function submit() {
+  if (!formRef.value) return
+  await formRef.value.validate(async (valid) => {
+    if (!valid) return
+    submitting.value = true
+    try {
+      const res = await request.post('/web/password', {
+        password: form.password,
+        newPassword: form.newPassword,
+      })
+      if (String(res.code) !== '200') return
+      ElMessage.success('密码修改成功，请重新登录')
+      const account = getAccount()
+      clearAccount()
+      router.replace(LOGIN_BY_ROLE[account?.role] || '/login')
+    } finally {
+      submitting.value = false
+    }
+  })
+}
+</script>
+
+<style scoped>
+.password-page {
+  max-width: 720px;
+}
+.card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 26px 30px;
+}
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  color: #111827;
+}
+.tip {
+  margin: 0 0 22px;
+  font-size: 12px;
+  color: #9ca3af;
+}
 </style>

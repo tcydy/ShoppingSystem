@@ -12,13 +12,14 @@
     left join sys_user u on o.user_id = u.id
     left join sys_seller s on o.seller_id = s.id
     <where>
-      <if test="status !=null">o.status = #{status}</if>
+      <if test="status !=null">and o.status = #{status}</if>
       <!-- 0=买家，1=卖家 -->
-      <if test="flag == 0 ">o.user_id=#{userId}</if>
-      <if test="flag == 1 ">o.seller_id=#{userId}</if>
+      <if test="flag != null and flag == 0">and o.user_id = #{userId}</if>
+      <if test="flag != null and flag == 1">and o.seller_id = #{userId}</if>
       <if test="no != null and no !=''">and o.no like concat('%',#{no},'%')</if>
       <if test="goodsName != null and goodsName !=''">and o.goods_name like concat('%',#{goodsName},'%')</if>
       <if test="goodsId !=null ">and o.goods_id=#{goodsId}</if>
+      <!-- 商品详情页只展示已评价的订单 -->
       <if test="goodsId !=null ">and o.user_rate is not null</if>
       <if test="userRate !=null ">and o.user_rate =#{userRate}</if>
 

@@ -1,216 +1,422 @@
+<template>
+  <div v-loading="loading" class="detail-page">
+    <template v-if="goods">
+      <div class="detail-main">
+        <div class="gallery">
+          <AppImage :src="goods.img" class="main-img" />
+        </div>
+
+        <div class="info">
+          <h1 class="title">{{ goods.name }}</h1>
+          <p class="subtitle">{{ goods.info || '暂无商品描述' }}</p>
+
+          <div class="price-box">
+            <span class="price-label">售价</span>
+            <span class="price">¥{{ formatMoney(goods.price) }}</span>
+            <span v-if="goods.rePrice" class="re-price">原价 ¥{{ formatMoney(goods.rePrice) }}</span>
+          </div>
+
+          <div class="meta-grid">
+            <div class="meta-item"><span>发货地</span><b>{{ goods.place || '全国' }}</b></div>
+            <div class="meta-item"><span>运费</span><b>{{ shipmentText(goods.shipment) }}<template v-if="Number(goods.shipment) === 1"> ¥{{ formatMoney(goods.shipPrice) }}/件</template></b></div>
+            <div class="meta-item"><span>库存</span><b>{{ goods.number ?? 0 }} 件</b></div>
+            <div class="meta-item"><span>浏览量</span><b>{{ goods.pageView || 0 }}</b></div>
+            <div class="meta-item"><span>上架时间</span><b>{{ goods.createTime || '-' }}</b></div>
+            <div class="meta-item"><span>状态</span><b :class="Number(goods.status) === 0 ? 'ok' : 'off'">{{ goodsStatusText(goods.status) }}</b></div>
+          </div>
+
+          <div class="buy-row">
+            <span class="buy-label">数量</span>
+            <el-input-number v-model="number" :min="1" :max="Math.max(Number(goods.number) || 1, 1)" />
+            <span class="stock-tip">库存 {{ goods.number ?? 0 }} 件</span>
+          </div>
+
+          <div class="action-row">
+            <el-button
+              type="warning"
+              size="large"
+              plain
+              :disabled="Number(goods.status) !== 0"
+              :loading="cartLoading"
+              @click="addCart"
+            >
+              加入购物车
+            </el-button>
+            <el-button type="danger" size="large" :disabled="Number(goods.status) !== 0" @click="buyNow">
+              立即购买
+            </el-button>
+            <el-button v-if="seller" text type="primary" @click="contactSeller">联系商家</el-button>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-body">
+        <div class="goods-desc card">
+          <h3>商品详情</h3>
+          <div class="desc-content" v-html="goods.content || '<p>商家暂未填写图文详情</p>'"></div>
+        </div>
+
+        <aside class="seller-card card">
+          <h3>店铺信息</h3>
+          <div v-if="seller" class="seller-info">
+            <AppAvatar :src="seller.avatarUrl" :size="48" />
+            <div class="seller-text">
+              <p class="seller-name">{{ seller.nickname }}</p>
+              <p class="seller-meta">{{ seller.info || '暂无店铺简介' }}</p>
+            </div>
+          </div>
+          <el-empty v-else description="商家信息不存在" :image-size="60" />
+          <el-button class="seller-btn" @click="goSellerHome" :disabled="!seller">进入店铺</el-button>
+        </aside>
+      </div>
+
+      <div class="card reviews">
+        <h3>商品评价 <span class="review-count">({{ reviewTotal }})</span></h3>
+        <div v-if="reviews.length" class="review-list">
+          <div v-for="item in reviews" :key="item.id" class="review-item">
+            <AppAvatar :src="item.userAvatarUrl" :size="36" />
+            <div class="review-body">
+              <div class="review-head">
+                <span class="review-user">{{ item.userNickname || '匿名用户' }}</span>
+                <el-rate :model-value="Number(item.userRate) || 0" disabled size="small" />
+                <span class="review-time">{{ item.updateTime || item.createTime }}</span>
+              </div>
+              <p class="review-text">{{ item.userReview || '该用户没有填写评价内容' }}</p>
+            </div>
+          </div>
+        </div>
+        <el-empty v-else description="暂无评价" :image-size="70" />
+      </div>
+    </template>
+
+    <el-empty v-else-if="!loading" description="商品不存在或已删除" />
+  </div>
+</template>
+
 <script setup>
-import {useRoute,useRouter} from "vue-router";
-import request from "@/utils/request.js"
-import {ref,onMounted,reactive} from 'vue'
-import {Star,StarFilled} from '@element-plus/icons-vue';
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import 'element-plus/dist/index.css'
+import request from '@/utils/request'
+import { formatMoney, goodsStatusText, shipmentText } from '@/utils/dict'
+import { pickRows, pickTotal } from '@/utils/page'
+import { refreshCartCount } from '@/utils/store'
 
 const route = useRoute()
 const router = useRouter()
 
-const id = ref(route.query.id)
+const goods = ref(null)
+const seller = ref(null)
+const reviews = ref([])
+const reviewTotal = ref(0)
+const number = ref(1)
+const loading = ref(false)
+const cartLoading = ref(false)
 
-const img = ref('')
+const goodsId = computed(() => Number(route.params.id))
 
-const imgList = ref([])
-
-const user = ref({})
-const goods = ref({})
-
-const form=reactive({})
-const getAccount=()=>{
-  request.get('/web/userInfo').then(res=>{
-    if(res.code==='200'&&res.data){
-      Object.assign(form,res.data)
-    }else{
-      ElMessage.error(res.msg)
+async function loadGoods() {
+  loading.value = true
+  try {
+    const res = await request.get(`/goods/${goodsId.value}`)
+    if (String(res.code) !== '200' || !res.data) {
+      goods.value = null
+      return
     }
-  })
+    goods.value = res.data
+    number.value = 1
+    if (res.data.sellerId) {
+      loadSeller(res.data.sellerId)
+    }
+    // 浏览量 +1，失败不影响页面
+    request.post(`/goods/addView/${goodsId.value}`).catch(() => {})
+    loadReviews()
+  } finally {
+    loading.value = false
+  }
 }
-getAccount()
 
-const loadGoods = ()=>{
-    request.get('/goods/'+id.value).then(res=>{
-        goods.value=res.data
-        img.value = goods.value.img
-        let arr = goods.value.imgList ? goods.value.imgList.split(',') : []
-        arr.unshift(goods.value.img)
-        // 过滤空项、纯空白字符
-        imgList.value = arr.filter(item => item && item.trim())
-        //console.log(imgList)
-        request.get('/user/'+goods.value.userId).then(res=>{
-            user.value = res.data
-        })
+async function loadSeller(id) {
+  const res = await request.get(`/seller/${id}`)
+  if (String(res.code) === '200') seller.value = res.data
+}
+
+async function loadReviews() {
+  const res = await request.get('/orders/findPage', {
+    params: { pageNum: 1, pageSize: 5, goodsId: goodsId.value },
+  })
+  if (String(res.code) === '200') {
+    reviews.value = pickRows(res)
+    reviewTotal.value = pickTotal(res)
+  }
+}
+
+async function addCart() {
+  if (number.value > Number(goods.value.number || 0)) {
+    ElMessage.warning('购买数量超过库存')
+    return
+  }
+  cartLoading.value = true
+  try {
+    const res = await request.post('/cart', {
+      goodsId: goods.value.id,
+      number: number.value,
     })
-}
-
-const changeImg = (item) =>{
-    img.value=item
-}
-
-const collect = () => {
-    if (goods.value.isCollected) {
-        request.delete('/collect/' + id.value).then(res => {
-            if (res.code === '200') {
-                goods.value.isCollected = false
-                ElMessage.success('取消收藏成功')
-            } else {
-                ElMessage.error(res.msg)
-            }
-        })
-    } else {
-        request.post('/collect', { itemId: id.value }).then(res => {
-            if (res.code === '200') {
-                goods.value.isCollected = true
-                ElMessage.success('收藏成功')
-            } else {
-                ElMessage.error(res.msg)
-            }
-        })
+    if (String(res.code) === '200') {
+      ElMessage.success('已加入购物车')
+      refreshCartCount()
     }
+  } finally {
+    cartLoading.value = false
+  }
 }
 
-// 跳转到下单确认页
-const toConfirm = () => {
+function buyNow() {
+  if (number.value > Number(goods.value.number || 0)) {
+    ElMessage.warning('购买数量超过库存')
+    return
+  }
   router.push({
-    path: '/front/confirm',
-    query: {
-      id: id.value  // 把商品id带过去
-    }
+    path: '/front/order/confirm',
+    query: { goodsId: goods.value.id, number: number.value },
   })
 }
 
-// 跳转到聊天页面
-const goToChat = (targetId) => {
-  router.push({
-    path: '/front/chat',
-    query: { id: targetId }
-  })
+function contactSeller() {
+  router.push({ path: '/front/chat', query: { toUserId: goods.value.sellerId } })
 }
 
-onMounted(() => {
-    loadGoods()
-    request.post('/goods/addView/' + id.value)
+function goSellerHome() {
+  router.push(`/front/seller/${goods.value.sellerId}`)
+}
 
-})
-
+onMounted(loadGoods)
+watch(goodsId, loadGoods)
 </script>
 
-<template>
-
-  <div style="width:80%;margin: 0 auto;min-height: 300px;padding:30px;background-color: #f4f4f4;">
-    <el-card style="border-radius: 10px;">
-        <div style="display: flex;gap:10px" @click="router.push('/front/user?id='+user.id)">
-            <div>
-                <AppAvatar :src="user.avatarUrl" :size="50"/>
-            </div>
-            <div>
-                <div>
-                    <span style="font-size: 20px;font-weight: bolder;">{{ user.nickname }}</span>
-                </div>
-                <div style="margin-top: 3px;">
-                    <span style="font-size: 16px;">{{ goods.place }}</span>
-                </div>
-            </div>
-        </div>
-    </el-card>
-
-
-    <div style="display: flex;gap:20px;margin-top:20px">
-        <el-card style="border-radius: 10px;flex:3;">
-            <div style="display:flex;gap:10px;">
-                <div style="width:120px;padding:10px;">
-                    <div v-for="item in imgList" style="height:100px;width:100px;margin-top:20px" @click="changeImg(item)">
-                        <AppImage :src="item" alt="" style="width:100%;height:100%;object-fit:fill"/>
-                    </div>
-                </div>
-                <div style="flex:1;height:100%">
-                    <AppImage :src="img" alt="" style="width: 90%;height: 100%;object-fit: fill;border-radius: 10px;"/>
-                </div>
-            </div>
-        </el-card>
-        <el-card style="border-radius: 10px;flex:2;height:100%">
-            <div style="display: flex;justify-content: space-between;">
-                <div>
-                    <span style="color: orangered;font-size: 40px;">￥</span>
-                    <span style="color: orangered;font-size: 70px;">{{ goods.price }}</span>
-                    <el-text style="font-size: 20px;margin-left: 10px;" tag="del">原价 ¥{{ goods.rePrice }}</el-text>
-                </div>
-                <div>
-                    <el-tag  type="danger" style="font-size: 16px;">{{ goods.shipment }}</el-tag>
-                </div>
-            </div>
-            <div style="margin-left: 80%;">
-                <span style="color:grey;">{{ goods.num }}浏览</span>
-            </div>
-
-            <el-divider></el-divider>
-
-            <h4>{{ goods.name }}</h4>
-
-            <div v-html="goods.content"></div>
-
-            <el-divider></el-divider>
-
-            <div style="display: flex;gap: 50px;">
-                <span>地区:</span>
-                <span>{{ goods.place }}</span>
-            </div>
-
-            <el-divider></el-divider>
-
-            <div style="display: flex;gap: 50px;">
-                <span>成色:</span>
-                <span>{{ goods.quality }}</span>
-            </div>
-
-            <el-divider></el-divider>
-
-            <div>
-                <div v-if="goods.status==='已售出'" style="font-weight: bolder;font-size:large;color:#ff4500;" >
-                    卖掉了
-                </div>
-                <div v-if="form.id!==goods.userId" class="buttons" style="display:flex;gap: 10px;">
-                    <button v-if="goods.status==='上架'" @click="goToChat(user.id)">
-                        聊一聊
-                    </button>
-                    <button @click="toConfirm" v-if="goods.status==='上架'" >
-                        立即购买
-                    </button>
-                    <button style="" @click="collect" v-if="goods.status==='上架'">
-                        <el-icon v-if="goods.isCollected"><StarFilled/></el-icon>
-                        <el-icon v-else><Star/></el-icon>
-                        {{ goods.isCollected ?'已收藏':'收藏' }}
-                    </button>
-                </div>
-                
-
-            </div>
-
-        </el-card>
-    </div>
-
-
-  </div>
-
-
-</template>
-
 <style scoped>
-.buttons{
-    button{
-        font-size: 16px;
-        height: 50px;
-        min-width: 100px;
-        text-align: center;
-        border: none;
-        border-radius: 5px;
-    }
-    button:hover{
-        opacity: 0.8;
-        background-color: rgb(255, 230, 24);
-    }
+.detail-page {
+  min-height: 200px;
 }
-
+.card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.detail-main {
+  display: flex;
+  gap: 24px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+}
+.gallery {
+  width: 380px;
+  flex-shrink: 0;
+}
+.main-img {
+  width: 100%;
+  height: 380px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #f2f3f5;
+}
+.info {
+  flex: 1;
+  min-width: 0;
+}
+.title {
+  margin: 0 0 8px;
+  font-size: 22px;
+  color: #111827;
+  line-height: 1.35;
+}
+.subtitle {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: #6b7280;
+  line-height: 1.6;
+}
+.price-box {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  background: linear-gradient(90deg, #fff1f2, #fff7ed);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+.price-label {
+  font-size: 13px;
+  color: #9ca3af;
+}
+.price {
+  font-size: 28px;
+  font-weight: 700;
+  color: #ef4444;
+}
+.re-price {
+  font-size: 13px;
+  color: #9ca3af;
+  text-decoration: line-through;
+}
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 16px;
+  margin-bottom: 20px;
+}
+.meta-item {
+  font-size: 13px;
+  color: #6b7280;
+  display: flex;
+  gap: 6px;
+}
+.meta-item b {
+  color: #1f2937;
+  font-weight: 500;
+}
+.meta-item b.ok {
+  color: #059669;
+}
+.meta-item b.off {
+  color: #dc2626;
+}
+.buy-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.buy-label {
+  font-size: 13px;
+  color: #6b7280;
+}
+.stock-tip {
+  font-size: 12px;
+  color: #9ca3af;
+}
+.action-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.detail-body {
+  display: flex;
+  gap: 16px;
+  margin-top: 16px;
+  align-items: flex-start;
+}
+.goods-desc {
+  flex: 1;
+  min-width: 0;
+}
+.goods-desc h3,
+.seller-card h3,
+.reviews h3 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  color: #111827;
+}
+.desc-content {
+  font-size: 14px;
+  color: #374151;
+  line-height: 1.8;
+}
+.desc-content :deep(img) {
+  max-width: 100%;
+}
+.seller-card {
+  width: 260px;
+  flex-shrink: 0;
+}
+.seller-info {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.seller-name {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+.seller-meta {
+  margin: 0;
+  font-size: 12px;
+  color: #9ca3af;
+  line-height: 1.5;
+}
+.seller-btn {
+  width: 100%;
+  margin-top: 14px;
+}
+.reviews {
+  margin-top: 16px;
+}
+.review-count {
+  font-size: 13px;
+  color: #9ca3af;
+  font-weight: 400;
+}
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.review-item {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f3f4f6;
+}
+.review-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.review-body {
+  flex: 1;
+}
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.review-user {
+  font-size: 13px;
+  color: #374151;
+  font-weight: 500;
+}
+.review-time {
+  margin-left: auto;
+  font-size: 12px;
+  color: #9ca3af;
+}
+.review-text {
+  margin: 0;
+  font-size: 13px;
+  color: #4b5563;
+  line-height: 1.7;
+}
+@media (max-width: 900px) {
+  .detail-main {
+    flex-direction: column;
+  }
+  .gallery {
+    width: 100%;
+  }
+  .main-img {
+    height: 260px;
+  }
+  .detail-body {
+    flex-direction: column;
+  }
+  .seller-card {
+    width: 100%;
+  }
+  .meta-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
 </style>

@@ -1,288 +1,182 @@
-<script setup>
-
-//表格数据
-import {reactive, ref} from "vue";
-import request from "@/utils/request.js";
-import {ElMessage, ElMessageBox} from "element-plus";
-import {Delete, Edit, Plus, Search, UploadFilled} from "@element-plus/icons-vue";
-import {serverHost} from "../../../config/config.default.js";
-
-const tableData=ref([])
-const total=ref(0)
-const pageNum=ref(1)
-const pageSize=ref(10)
-
-//搜索条件
-const searchForm=reactive({
-  keyword:'',
-})
-
-//表单数据
-const form=ref({})
-const dialogFormVisible=ref(false)
-const multipleSection=ref([])
-
-//加载数据
-const load=()=>{
-  request.get("/banner/page",{
-    params:{
-      pageNum:pageNum.value,
-      pageSize:pageSize.value,
-      keyword:searchForm.keyword,
-    }
-  }).then(res=>{
-    if(res.data){
-      tableData.value=res.data.records
-      total.value=res.data.total
-    }
-  })
-}
-load()
-
-//保存
-const save=()=>{
-  request.post("/banner",form.value).then(res=>{
-    if(res.code==='200'){
-      ElMessage.success("保存成功")
-      dialogFormVisible.value=false
-      load()
-    }else{
-      ElMessage.error("保存失败")
-    }
-  })
-}
-
-//添加
-const handleAdd=(row)=>{
-  form.value={}
-  dialogFormVisible.value=true
-}
-
-//编辑
-const handleEdit=(row)=>{
-  form.value=JSON.parse(JSON.stringify(row))
-  dialogFormVisible.value=true
-}
-
-//删除
-const del=(id)=>{
-  request.delete("/banner/"+id).then(res=>{
-    if(res.code==='200'){
-      ElMessage.success("删除成功")
-      load()
-    }else{
-      ElMessage.error("删除失败")
-    }
-  })
-}
-
-//批量删除
-const delBatch=()=>{
-  if(multipleSection.value.length===0){
-    ElMessage.warning("请至少选择一条记录")
-    return
-  }
-  const ids=multipleSection.value.map(v=>v.id)
-  request.post("/banner/del/batch",ids).then(res=>{
-    if(res.code=='200'){
-      ElMessage.success("批量删除成功")
-      load()
-    }else{
-      ElMessage.error("批量删除失败")
-    }
-  })
-}
-
-//重置搜索
-const reset=()=>{
-  searchForm.keyword=""
-  load()
-}
-
-//表格选择变化
-const handleSelectionChange=(val)=>{
-  multipleSection.value=val;
-}
-
-//分页大小变化
-const handleSizeChange=(size)=>{
-  pageSize.value=size
-  load()
-}
-
-//页码变化
-const handleCurrentChange=(current)=>{
-  pageNum.value=current
-  load()
-}
-
-//确认删除
-const confirmDelete=(id)=>{
-  ElMessageBox.confirm(
-      '确定要删除这条数据吗？',
-      '警告',
-      {
-        confirmButtonText:'确定',
-        cancelButtonText:'取消',
-        type:'warning',
-      }
-  )
-      .then(()=>{
-        del(id)
-      })
-}
-
-//确认批量删除
-const confirmBatchDelete=()=>{
-  if(multipleSection.value.length===0){
-    ElMessage.warning("请至少选择一条记录")
-    return
-  }
-  ElMessageBox.confirm(
-      '确定要批量删除这些数据吗？',
-      '警告',
-      {
-        confirmButtonText:'确定',
-        cancelButtonText:'取消',
-        type:'warning',
-      }
-  )
-      .then(()=>{
-        delBatch()
-      })
-}
-
-//图片上传成功处理
-const  handleImgUploadSuccess=(res)=>{
-  form.value.img=res
-}
-
-</script>
 <template>
-  <div class="content-container">
-
-<!--    搜索区域-->
-    <div class="header-section">
-      <el-input v-model="searchForm.keyword"placeholder="请输入说明" clear="filter-input":prefix-icon="Search" clearable/>
-      <el-button class="ml-10" plain type="primary"@click="load">搜索</el-button>
-      <el-button plain type="info" @click="reset">重置</el-button>
-    </div>
-
-<!--    操作按钮区域-->
-    <div class="toolbar-section">
-      <el-button plain type="primary"@click="handleAdd":icon="Plus">新增</el-button>
-      <el-button plain type="danger"@click="confirmBatchDelete":icon="Delete">批量删除</el-button>
-    </div>
-
-<!--    表格区域-->
-    <el-card>
-      <el-table :data="tableData" @selection-change="handleSelectionChange">
-        <el-table-column type="selection" width="60" align="center"/>
-        <el-table-column prop="id" label="ID" width="80" align="center"/>
-        <el-table-column prop="name" label="说明"/>
-
-        <el-table-column label="图片" width="120" align="center">
-          <template #default="scope">
-            <AppImage style="width: 80px; height: 80px" :src="scope.row.img" :preview-src-list="[scope.row.img]" :preview-teleported="true"></AppImage>
-          </template>
-        </el-table-column>
-
-        <el-table-column label="操作" width="120" align="center" fixed="right">
-          <template #default="scope">
-            <el-tooltip content="编辑" placement="top" :effect="'light'">
-              <el-button circle type="primary" :icon="Edit" @click="handleEdit(scope.row)"/>
-            </el-tooltip>
-            <el-tooltip content="删除" placement="top" :effect="'light'">
-              <el-button circle type="danger" :icon="Delete" @click="confirmDelete(scope.row.id)"/>
-            </el-tooltip>
-          </template>
-        </el-table-column>
-      </el-table>
-
-<!--      分页区域-->
-      <div class="pagination-section">
-        <el-pagination
-          v-model:current-page="pageNum"
-          v-model:page-size="pageSize"
-          :page-sizes="[10,20,50,100]"
-          layout="total,sizes,prev,pager,next,jumper"
-          :total="total"
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"/>
+  <div class="banner-page">
+    <div class="toolbar">
+      <el-input v-model="keyword" placeholder="搜索轮播名称" clearable style="width: 220px" @keyup.enter="search" />
+      <el-button @click="search">查询</el-button>
+      <div class="toolbar-right">
+        <el-button type="primary" @click="openDialog()">新增轮播</el-button>
       </div>
-    </el-card>
+    </div>
 
-<!--    表单对话框-->
-    <el-dialog v-model="dialogFormVisible" :title="form.id ? '编辑' : '新增'" width="30%" destroy-on-close center>
-      <el-form  :model="form" label-width="100px">
+    <el-table v-loading="loading" :data="list" style="width: 100%">
+      <el-table-column prop="id" label="ID" width="70" />
+      <el-table-column label="图片" width="200">
+        <template #default="{ row }">
+          <AppImage :src="row.img" class="banner-img" />
+        </template>
+      </el-table-column>
+      <el-table-column prop="name" label="名称" min-width="180" />
+      <el-table-column label="操作" width="160" fixed="right">
+        <template #default="{ row }">
+          <el-button text type="primary" size="small" @click="openDialog(row)">编辑</el-button>
+          <el-button text type="danger" size="small" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
 
+    <el-empty v-if="!loading && !list.length" description="暂无轮播图" :image-size="70" />
 
-          <el-form-item label="说明"required>
-            <el-input v-model="form.name" placeholder="请输入"/>
-          </el-form-item>
+    <div class="pager">
+      <el-pagination
+        v-if="total > pageSize"
+        background
+        layout="prev, pager, next"
+        :total="total"
+        :page-size="pageSize"
+        :current-page="pageNum"
+        @current-change="changePage"
+      />
+    </div>
 
-          <el-form-item label="图片上传">
-            <div class="upload-container">
-              <AppAvatar v-if="form.img" :src="form.img" :size="80" />
-              <el-upload :action="`${serverHost}/web/upload`" :on-success="handleImgUploadSuccess" :show-file-list="false">
-                <el-button type="primary" :icon="UploadFilled">{{ form.img ? '更换图片' : '上传图片' }}</el-button>
-              </el-upload>
-            </div>
-          </el-form-item>
-
+    <el-dialog v-model="dialog" :title="form.id ? '编辑轮播' : '新增轮播'" width="480px">
+      <el-form :model="form" label-width="80px">
+        <el-form-item label="名称">
+          <el-input v-model="form.name" placeholder="轮播名称" />
+        </el-form-item>
+        <el-form-item label="图片">
+          <div class="upload-row">
+            <AppImage v-if="form.img" :src="form.img" class="banner-img" />
+            <el-upload :show-file-list="false" :http-request="upload" accept="image/*">
+              <el-button size="small">上传图片</el-button>
+            </el-upload>
+          </div>
+        </el-form-item>
       </el-form>
       <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="dialogFormVisible=false">取消</el-button>
-          <el-button type="primary" @click="save">确定</el-button>
-        </div>
+        <el-button @click="dialog = false">取消</el-button>
+        <el-button type="primary" @click="save">保存</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import request from '@/utils/request'
+import { pickRows, pickTotal } from '@/utils/page'
+
+const list = ref([])
+const total = ref(0)
+const pageNum = ref(1)
+const pageSize = 10
+const keyword = ref('')
+const loading = ref(false)
+const dialog = ref(false)
+const form = reactive({ id: null, name: '', img: '' })
+
+async function loadList() {
+  loading.value = true
+  try {
+    const res = await request.get('/banner/page', {
+      params: { pageNum: pageNum.value, pageSize, keyword: keyword.value },
+    })
+    if (String(res.code) === '200') {
+      list.value = pickRows(res)
+      total.value = pickTotal(res)
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+function search() {
+  pageNum.value = 1
+  loadList()
+}
+
+function changePage(page) {
+  pageNum.value = page
+  loadList()
+}
+
+function openDialog(row) {
+  form.id = row?.id ?? null
+  form.name = row?.name || ''
+  form.img = row?.img || ''
+  dialog.value = true
+}
+
+async function upload(options) {
+  const data = new FormData()
+  data.append('file', options.file)
+  const res = await request.post('/web/upload', data)
+  if (typeof res === 'string' && res) {
+    form.img = res
+    ElMessage.success('图片已上传')
+  } else {
+    ElMessage.error('上传失败')
+  }
+}
+
+async function save() {
+  if (!form.name || !form.img) {
+    ElMessage.warning('请填写名称并上传图片')
+    return
+  }
+  const res = await request.post('/banner', { ...form })
+  if (String(res.code) === '200') {
+    ElMessage.success('保存成功')
+    dialog.value = false
+    loadList()
+  }
+}
+
+function remove(row) {
+  ElMessageBox.confirm('确定删除该轮播图吗？', '提示', { type: 'warning' })
+    .then(async () => {
+      const res = await request.delete(`/banner/${row.id}`)
+      if (String(res.code) === '200') {
+        ElMessage.success('已删除')
+        loadList()
+      }
+    })
+    .catch(() => {})
+}
+
+onMounted(loadList)
+</script>
+
 <style scoped>
-.content-container {
-  padding: 20px;
+.banner-page {
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px 22px;
 }
-
-/* 搜索栏布局与间距 */
-.header-section {
+.toolbar {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 15px;
+  margin-bottom: 14px;
 }
-
-.header-section .el-input {
-  width: 280px;
+.toolbar-right {
+  margin-left: auto;
 }
-
-/* 顶部功能按钮栏 */
-.toolbar-section {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 15px;
+.banner-img {
+  width: 160px;
+  height: 70px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #f2f3f5;
 }
-
-/* 分页靠右 */
-.pagination-section {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 15px;
-}
-
-/* 上传区域排版 */
-.upload-container {
+.upload-row {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
 }
-
-/* 弹窗底部按钮居中+间距 */
-.dialog-footer {
+.pager {
   display: flex;
   justify-content: center;
-  gap: 20px;
+  margin-top: 16px;
 }
 </style>

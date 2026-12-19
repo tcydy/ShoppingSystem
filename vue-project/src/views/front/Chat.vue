@@ -1,504 +1,506 @@
-<script setup>
-import { ref, onBeforeUnmount, onMounted, nextTick, reactive } from "vue";
-import { ElMessage } from "element-plus";
-import { useRoute } from "vue-router";
-import request from "@/utils/request.js";
-
-const route = useRoute();
-
-// 个人信息
-const my = reactive({});
-const userId = ref("");
-
-// 聊天状态
-const friendList = ref([]);
-const currentFriendId = ref(null);
-const currentFriend = ref(null);
-const messages = ref([]);
-const text = ref("");
-
-// WebSocket 相关
-let socket = null;
-let socketUrl = "";
-let isManualClose = false;
-const isWsOnline = ref(false);
-
-// 本地离线留言存储 key
-const LOCAL_OFFLINE_MSG_KEY = "chat_offline_message_list";
-
-// 格式化时间
-const formatTime = () => {
-  const now = new Date();
-  const pad = (num) => num.toString().padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-};
-
-// 获取本地缓存的离线消息
-const getLocalOfflineMsg = () => {
-  const str = localStorage.getItem(LOCAL_OFFLINE_MSG_KEY);
-  return str ? JSON.parse(str) : [];
-};
-
-// 保存消息到本地缓存
-const saveLocalOfflineMsg = (msgList) => {
-  localStorage.setItem(LOCAL_OFFLINE_MSG_KEY, JSON.stringify(msgList));
-};
-
-// 移除单条本地缓存消息
-const removeLocalMsg = (time) => {
-  let list = getLocalOfflineMsg();
-  list = list.filter(item => item.time !== time);
-  saveLocalOfflineMsg(list);
-};
-
-// 获取当前登录用户信息
-const getAccount = async () => {
-  try {
-    const res =await request.get("/web/userInfo");
-    console.log('获取当前登录用户信息res:',res)
-    console.log('获取当前登录用户信息res.code:',res.code)
-    console.log('获取当前登录用户信息res.data:', res.data)
-
-    if (res.code === "200" && res.data) {
-      Object.assign(my, res.data);
-      userId.value = my.id;
-      console.log('获取当前登录用户信息userId.value:', userId.value)
-      return true;
-    } else {
-      ElMessage.error(res.msg || "获取个人信息失败");
-      return false;
-    }
-  } catch (err) {
-    console.error("获取用户信息异常：", err);
-    ElMessage.error("网络异常，获取个人信息失败");
-    return false;
-  }
-};
-
-// 获取好友列表（异步不阻塞渲染）
-const getFriendList = async () => {
-  try {
-    const res = await request.get("/chat/user");
-    friendList.value = res.data || [];
-  } catch (err) {
-    console.error("获取好友列表失败：", err);
-  }
-};
-
-// 标记消息已读
-const readMessage = async (toUserId) => {
-  if (!userId.value || !toUserId) return;
-  await request.get("/chat/clear", {
-    params: {
-      fromUserId: userId.value,
-      toUserId: toUserId
-    }
-  }).then(() => getFriendList()).catch(err => console.error("标记已读失败", err));
-};
-
-// 加载好友信息 + 历史聊天记录
-const loadFriendAndHistory =async (fid) => {
-  if (!fid) return;
-  try {
-    const userRes =await  request.get(`/chat/user/${fid}`);
-    currentFriend.value = userRes.data || {};
-    currentFriendId.value = Number(fid);
-    getChatHistory();
-    readMessage(fid);
-  } catch (err) {
-    console.error("加载聊天数据失败：", err);
-    ElMessage.error("加载聊天信息异常");
-  }
-};
-
-// 获取聊天历史记录
-const getChatHistory =async  () => {
-  if (!userId.value || !currentFriendId.value) return;
-  try {
-    const res =await request.get("/chat/messagehistory", {
-      params: {
-        fromUserId: userId.value,
-        toUserId: currentFriendId.value
-      }
-    });
-    messages.value = res.data || [];
-    scrollToBottom();
-  } catch (err) {
-    console.error("加载聊天记录失败：", err);
-    ElMessage.error("加载聊天记录异常");
-  }
-};
-
-// 滚动到底部（独立nextTick，保证DOM刷新后执行）
-const scrollToBottom = () => {
-  nextTick(() => {
-    const chatBox = document.getElementById("chat-box");
-    if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
-  });
-};
-
-// 初始化 WebSocket
-const initWebSocket = () => {
-  if (socket && socket.readyState === WebSocket.OPEN) return;
-  isManualClose = false;
-  isWsOnline.value = false;
-
-  socket = new WebSocket(socketUrl);
-
-  socket.onopen = () => {
-    console.log("✅ WebSocket 连接成功");
-    isWsOnline.value = true;
-  };
-
-  socket.onerror = (err) => {
-    console.error("❌ WebSocket 异常：", err);
-    ElMessage.error("聊天服务连接失败，请刷新页面");
-    isWsOnline.value = false;
-  };
-
-  socket.onmessage = async (event) => {
-    try {
-      console.log("📥 收到服务端消息：", event.data);
-      const msg = JSON.parse(event.data);
-      const senderId = msg.fromUserId;
-      // 仅当前聊天好友消息渲染到聊天框
-      if (senderId === currentFriendId.value) {
-        // 消息去重
-        const hasSameMsg = messages.value.some(item => item.time === msg.time);
-        if (!hasSameMsg) {
-          messages.value.push(msg);
-          await nextTick();
-          scrollToBottom();
-          readMessage(senderId);
-        }
-      }
-      // 任意消息刷新好友未读数量
-      getFriendList();
-    } catch (err) {
-      console.error("解析ws消息失败", err);
-    }
-  };
-
-  socket.onclose = () => {
-    console.log("🔌 WebSocket 连接关闭");
-    socket = null;
-    isWsOnline.value = false;
-    if (!isManualClose) setTimeout(initWebSocket, 3000);
-  };
-};
-
-// 切换好友
-const selectFriend = async (friend) => {
-  if (!friend?.id) return;
-  text.value = "";
-  await loadFriendAndHistory(friend.id);
-};
-
-// 发送消息核心：优先走WebSocket实时通道，再异步入库
-const send  = async () => {
-  const content = text.value.trim();
-  if (!content) return ElMessage.warning("请输入消息内容");
-  if (!currentFriendId.value) return ElMessage.warning("请选择聊天对象");
-
-  const sendData = {
-    text: content,
-    type: "text",
-    time: formatTime(),
-    fromUserId: userId.value,
-    toUserId: currentFriendId.value,
-    isRead: false
-  };
-  text.value = "";
-
-  // 1. WS在线：优先发送WebSocket，实时推送给对方
-  if (isWsOnline.value && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify(sendData));
-  }
-
-  // 2. 同步调用后端保存消息
-  try {
-    const res =await request.post("/chat", sendData);
-    if (res.code === "200") {
-      removeLocalMsg(sendData.time);
-      // 入库成功再渲染自己消息，持久化不丢失
-      messages.value.push(sendData);
-      scrollToBottom();
-      ElMessage.success("发送成功");
-    } else {
-      ElMessage.error(res.msg || "发送失败");
-      const list = getLocalOfflineMsg();
-      list.push(sendData);
-      saveLocalOfflineMsg(list);
-    }
-  } catch (err) {
-    console.error("消息入库失败，离线缓存", err);
-    const list = getLocalOfflineMsg();
-    list.push(sendData);
-    saveLocalOfflineMsg(list);
-    // 离线临时展示，下次联网补发
-    messages.value.push(sendData);
-    scrollToBottom();
-  }
-};
-
-// 页面挂载
-onMounted(async () => {
-  const hasUser =await getAccount();
-  if (!hasUser) return;
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  socketUrl = `${protocol}//${window.location.host}/chatServer/${my.id}`;
-
-  // 路由参数自动打开聊天
-  const targetIdStr = route.query.id;
-  if (targetIdStr) {
-    const targetId = Number(targetIdStr);
-    if (!isNaN(targetId)) {
-      loadFriendAndHistory(targetId);
-    }
-  }
-
-  getFriendList();
-  initWebSocket();
-});
-
-// 页面销毁关闭ws
-onBeforeUnmount(() => {
-  isManualClose = true;
-  if (socket) {
-    socket.close();
-    socket = null;
-  }
-});
-</script>
-
 <template>
-  <div class="chat-container">
-    <!-- 左侧好友列表 -->
-    <div class="friend-list">
-      <div class="title">聊天列表</div>
-      <div
-        class="friend-item"
-        v-for="item in friendList"
-        :key="item.id"
-        :class="{ active: currentFriendId === item.id }"
-        @click="selectFriend(item)"
-      >
-        <div class="avatar">
-          <AppImage :src="item.avatarUrl || ''" alt="头像" />
-        </div>
-        <div class="info">
-          <div class="name">{{ item.nickname }}</div>
-          <div class="unread" v-if="item.count > 0">{{ item.count }}</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 右侧聊天区域 -->
-    <div class="chat-main">
-      <div class="chat-header" v-if="currentFriend?.nickname">
-        正在和 {{ currentFriend.nickname }} 聊天
-      </div>
-      <div class="chat-header empty" v-else-if="currentFriendId">
-        正在和用户 {{ currentFriendId }} 聊天
-      </div>
-      <div class="chat-header empty" v-else>
-        请选择好友开始聊天
-      </div>
-
-      <!-- 聊天内容区 -->
-      <div id="chat-box" class="chat-content">
-        <div class="msg-item" v-for="msg in messages" :key="msg.time">
-          <!-- 自己的消息 -->
-          <div v-if="msg.fromUserId === userId" class="msg-row self-row">
-            <div class="msg-bubble self-bubble">
-              {{ msg.text }}
-              <div class="msg-time">{{ msg.time }}</div>
-            </div>
-            <AppImage class="msg-avatar" :src="my.avatarUrl || ''" alt="头像" />
+  <div class="chat-page">
+    <aside class="contact-panel">
+      <h3>
+        <span>会话列表</span>
+        <el-button text type="primary" size="small" @click="openPicker">发起聊天</el-button>
+      </h3>
+      <div class="contact-list">
+        <div
+          v-for="item in contacts"
+          :key="item.id"
+          class="contact-item"
+          :class="{ active: current && current.id === item.id }"
+          @click="selectContact(item)"
+        >
+          <AppAvatar :src="item.avatarUrl" :size="40" />
+          <div class="contact-info">
+            <span class="contact-name">{{ item.nickname || `用户 #${item.id}` }}</span>
+            <span class="contact-online">{{ item.online ? '在线' : '离线' }}</span>
           </div>
-          <!-- 对方消息 -->
-          <div v-else class="msg-row other-row">
-            <AppImage
-              class="msg-avatar"
-              :src="currentFriend?.avatarUrl || '/default-avatar.png'"
-              alt="头像"
-            />
-            <div class="msg-bubble">
-              {{ msg.text }}
-              <div class="msg-time">{{ msg.time }}</div>
+          <el-badge v-if="Number(item.count) > 0" :value="item.count" />
+        </div>
+        <el-empty v-if="!contacts.length" description="暂无会话" :image-size="60" />
+      </div>
+    </aside>
+
+    <section class="chat-panel">
+      <div class="chat-head">
+        <span class="chat-title">{{ current ? current.nickname || `用户 #${current.id}` : '请选择会话' }}</span>
+        <el-tag v-if="wsConnected" size="small" type="success">实时连接</el-tag>
+        <el-tag v-else size="small" type="info">未连接</el-tag>
+        <el-button text @click="loadContacts">刷新会话</el-button>
+      </div>
+
+      <div ref="messageBox" v-loading="loadingMessages" class="message-box">
+        <div v-if="!current" class="chat-empty">从左侧选择一位联系人开始聊天</div>
+        <template v-else>
+          <div
+            v-for="msg in messages"
+            :key="msg.id || msg.tempId"
+            class="message-row"
+            :class="{ mine: msg.fromUserId === myId }"
+          >
+            <AppAvatar :src="msg.fromUserId === myId ? myAvatar : current.avatarUrl" :size="34" />
+            <div class="bubble-wrap">
+              <div class="bubble">{{ msg.text }}</div>
+              <span class="time">{{ msg.time || '' }}</span>
             </div>
           </div>
-        </div>
+          <div v-if="!messages.length" class="chat-empty">还没有聊天记录，打个招呼吧</div>
+        </template>
       </div>
 
-      <!-- 输入区域 -->
-      <div class="chat-input">
+      <div class="input-area">
         <el-input
           v-model="text"
-          placeholder="输入消息，回车发送"
-          style="flex: 1; margin-right: 10px"
-          @keyup.enter="send"
+          type="textarea"
+          :rows="3"
+          maxlength="300"
+          show-word-limit
+          resize="none"
+          :disabled="!current"
+          placeholder="输入消息，Enter 发送，Shift+Enter 换行"
+          @keydown.enter.exact.prevent="send"
         />
-        <el-button type="primary" @click="send">发送</el-button>
+        <div class="input-actions">
+          <el-button v-if="current" text type="danger" size="small" @click="clearHistory">清空聊天记录</el-button>
+          <el-button type="primary" :disabled="!current || !text.trim()" @click="send">发送</el-button>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <el-dialog v-model="picker" :title="isSeller ? '选择买家' : '选择商家'" width="440px">
+      <el-input v-model="pickerKeyword" placeholder="搜索昵称" clearable style="margin-bottom: 10px" />
+      <div class="picker-list">
+        <div v-for="item in filteredPool" :key="item.id" class="picker-item" @click="startChat(item)">
+          <AppAvatar :src="item.avatarUrl" :size="36" />
+          <div class="picker-info">
+            <span class="picker-name">{{ item.nickname || `${isSeller ? '买家' : '商家'} #${item.id}` }}</span>
+            <span class="picker-sub">{{ item.username || '' }}</span>
+          </div>
+        </div>
+        <el-empty
+          v-if="!filteredPool.length"
+          :description="isSeller ? '暂无买家，请先在商城注册买家账号' : '暂无商家，请先在管理端创建商家账号'"
+          :image-size="50"
+        />
+      </div>
+    </el-dialog>
   </div>
 </template>
 
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import request, { getAccount } from '@/utils/request'
+
+const route = useRoute()
+const account = getAccount()
+const myId = account?.id
+const myAvatar = account?.avatarUrl
+const isSeller = account?.role === 'ROLE_SELLER'
+
+const contacts = ref([])
+const current = ref(null)
+const messages = ref([])
+const text = ref('')
+const loadingMessages = ref(false)
+const wsConnected = ref(false)
+const messageBox = ref(null)
+
+// 空会话时用于主动发起聊天：买家选商家，商家选买家
+const picker = ref(false)
+const pickerKeyword = ref('')
+const pool = ref([])
+
+const filteredPool = computed(() => {
+  const keyword = pickerKeyword.value.trim()
+  if (!keyword) return pool.value
+  return pool.value.filter(
+    (item) => (item.nickname || '').includes(keyword) || (item.username || '').includes(keyword),
+  )
+})
+
+let socket = null
+let reconnectTimer = null
+let manualClose = false
+
+function formatTime(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(
+    date.getMinutes(),
+  )}:${pad(date.getSeconds())}`
+}
+
+// 后端 /chat/user 只查 sys_user，商家不在其中，这里用本地缓存补全会话列表
+const contactCacheKey = `chatContacts_${myId}`
+
+function readCachedContacts() {
+  try {
+    return JSON.parse(localStorage.getItem(contactCacheKey) || '[]')
+  } catch (e) {
+    return []
+  }
+}
+
+function cacheContact(item) {
+  if (!item?.id) return
+  const list = readCachedContacts().filter((it) => Number(it.id) !== Number(item.id))
+  list.unshift({ id: item.id, nickname: item.nickname, avatarUrl: item.avatarUrl })
+  localStorage.setItem(contactCacheKey, JSON.stringify(list.slice(0, 50)))
+}
+
+async function loadContacts() {
+  const res = await request.get('/chat/user')
+  const remote = String(res.code) === '200' ? res.data || [] : []
+  const remoteIds = new Set(remote.map((item) => Number(item.id)))
+  const cached = readCachedContacts()
+    .filter((item) => !remoteIds.has(Number(item.id)))
+    .map((item) => ({ ...item, count: 0, online: false }))
+  contacts.value = [...remote, ...cached]
+}
+
+async function openPicker() {
+  if (!pool.value.length) {
+    const res = await request.get(isSeller ? '/user' : '/seller')
+    if (String(res.code) === '200') pool.value = res.data || []
+  }
+  pickerKeyword.value = ''
+  picker.value = true
+}
+
+async function startChat(item) {
+  picker.value = false
+  if (Number(item.id) === Number(myId)) {
+    ElMessage.warning('该账号 ID 与当前登录账号 ID 相同，聊天按用户 ID 识别，无法建立独立会话')
+    return
+  }
+  current.value = {
+    id: item.id,
+    nickname: item.nickname,
+    avatarUrl: item.avatarUrl,
+    count: 0,
+    online: false,
+  }
+  cacheContact(current.value)
+  await loadMessages()
+}
+
+async function loadMessages() {
+  if (!current.value) return
+  loadingMessages.value = true
+  try {
+    // 打开会话即把对方发来的消息标记为已读
+    await request.get('/chat/clear', {
+      params: { fromUserId: myId, toUserId: current.value.id },
+    })
+    const res = await request.get('/chat/messagehistory', {
+      params: { fromUserId: myId, toUserId: current.value.id },
+    })
+    if (String(res.code) === '200') messages.value = res.data || []
+    scrollToBottom()
+    loadContacts()
+  } finally {
+    loadingMessages.value = false
+  }
+}
+
+async function selectContact(item) {
+  current.value = item
+  await loadMessages()
+}
+
+async function send() {
+  const content = text.value.trim()
+  if (!content || !current.value) return
+  const time = formatTime()
+  const payload = {
+    fromUserId: myId,
+    toUserId: current.value.id,
+    text: content,
+    type: 'text',
+    time,
+    isRead: false,
+  }
+  const res = await request.post('/chat', payload)
+  if (String(res.code) !== '200') return
+
+  messages.value.push({ ...payload, tempId: `local-${Date.now()}` })
+  text.value = ''
+  scrollToBottom()
+
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({ toUserId: current.value.id, text: content, type: 'text', time }))
+  }
+}
+
+function clearHistory() {
+  ElMessageBox.confirm('确定清空与当前联系人的聊天记录吗？此操作不可恢复。', '提示', { type: 'warning' })
+    .then(async () => {
+      const ids = messages.value.filter((msg) => msg.id).map((msg) => msg.id)
+      if (!ids.length) {
+        ElMessage.info('没有可清空的消息')
+        return
+      }
+      const res = await request.post('/chat/del/batch', ids)
+      if (String(res.code) === '200') {
+        ElMessage.success('聊天记录已清空')
+        messages.value = []
+        loadContacts()
+      }
+    })
+    .catch(() => {})
+}
+
+function scrollToBottom() {
+  nextTick(() => {
+    if (messageBox.value) messageBox.value.scrollTop = messageBox.value.scrollHeight
+  })
+}
+
+function connectWs() {
+  if (!myId) return
+  const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
+  const url = `${protocol}://${window.location.host}/chatServer/${myId}`
+  try {
+    socket = new WebSocket(url)
+  } catch (e) {
+    return
+  }
+  socket.onopen = () => {
+    wsConnected.value = true
+  }
+  socket.onmessage = (event) => {
+    let data = null
+    try {
+      data = JSON.parse(event.data)
+    } catch (e) {
+      return
+    }
+    if (current.value && Number(data.fromUserId) === Number(current.value.id)) {
+      messages.value.push({
+        ...data,
+        tempId: `ws-${Date.now()}`,
+      })
+      scrollToBottom()
+      request.get('/chat/clear', { params: { fromUserId: myId, toUserId: current.value.id } })
+    }
+    loadContacts()
+  }
+  socket.onclose = () => {
+    wsConnected.value = false
+    if (!manualClose) {
+      reconnectTimer = setTimeout(connectWs, 3000)
+    }
+  }
+  socket.onerror = () => {
+    wsConnected.value = false
+  }
+}
+
+async function openFromQuery() {
+  const toUserId = route.query.toUserId ? Number(route.query.toUserId) : null
+  if (!toUserId) return
+  const res = await request.get(isSeller ? `/user/${toUserId}` : `/seller/${toUserId}`)
+  const data = String(res.code) === '200' ? res.data : null
+  current.value = {
+    id: toUserId,
+    nickname: data?.nickname || `${isSeller ? '买家' : '商家'} #${toUserId}`,
+    avatarUrl: data?.avatarUrl || '',
+    count: 0,
+    online: false,
+  }
+  cacheContact(current.value)
+  await loadMessages()
+}
+
+onMounted(async () => {
+  await loadContacts()
+  await openFromQuery()
+  connectWs()
+})
+
+onBeforeUnmount(() => {
+  manualClose = true
+  if (reconnectTimer) clearTimeout(reconnectTimer)
+  if (socket) socket.close()
+})
+</script>
+
 <style scoped>
-/* 整体容器 */
-.chat-container {
+.chat-page {
   display: flex;
-  width: 1000px;
-  height: 600px;
-  border: 1px solid #e5e6eb;
-  border-radius: 8px;
-  overflow: hidden;
-  margin: 20px auto;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.08);
-  background: #fff;
+  gap: 14px;
+  height: calc(100vh - 180px);
+  min-height: 480px;
 }
-
-/* 左侧好友列表 */
-.friend-list {
+.contact-panel {
   width: 240px;
-  border-right: 1px solid #ebeef5;
-  background-color: #f8f9fa;
-}
-.friend-list .title {
-  height: 50px;
-  line-height: 50px;
-  text-align: center;
-  font-size: 16px;
-  font-weight: 600;
-  border-bottom: 1px solid #ebeef5;
-  color: #333;
-}
-.friend-item {
-  display: flex;
-  align-items: center;
-  padding: 12px 15px;
-  cursor: pointer;
-  position: relative;
-  transition: background 0.2s;
-}
-.friend-item:hover {
-  background-color: #e9edf5;
-}
-.friend-item.active {
-  background-color: #d7e3fc;
-}
-.avatar img {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.info {
-  margin-left: 12px;
-  flex: 1;
-}
-.name {
-  font-size: 14px;
-  color: #333;
-}
-.unread {
-  position: absolute;
-  right: 15px;
-  top: 14px;
-  background: #f53f3f;
-  color: #fff;
-  font-size: 12px;
-  padding: 2px 6px;
+  flex-shrink: 0;
+  background: #fff;
   border-radius: 12px;
-  min-width: 18px;
-  text-align: center;
-}
-
-/* 右侧聊天主体 */
-.chat-main {
-  flex: 1;
+  padding: 14px 12px;
   display: flex;
   flex-direction: column;
 }
-.chat-header {
-  height: 50px;
-  line-height: 50px;
-  padding: 0 20px;
-  border-bottom: 1px solid #ebeef5;
+.contact-panel h3 {
+  margin: 0 0 10px;
   font-size: 15px;
-  color: #333;
-}
-.chat-header.empty {
-  color: #999;
-  text-align: center;
-}
-
-/* 聊天内容区域 */
-.chat-content {
-  flex: 1;
-  padding: 20px;
-  overflow-y: auto;
-  background-color: #fafafa;
-}
-.msg-item {
-  margin-bottom: 18px;
-}
-
-.msg-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-.self-row {
-  justify-content: flex-end;
-}
-.other-row {
-  justify-content: flex-start;
-}
-
-.msg-bubble {
-  max-width: 60%;
-  padding: 10px 14px;
-  border-radius: 12px;
-  word-wrap: break-word;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.self-bubble {
-  background-color: #409eff;
-  color: #ffffff;
-  border-bottom-right-radius: 4px;
-}
-.msg-bubble:not(.self-bubble) {
-  background-color: #ffffff;
-  color: #333;
-  border: 1px solid #e5e6eb;
-  border-bottom-left-radius: 4px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-}
-
-.msg-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.msg-time {
-  font-size: 12px;
-  opacity: 0.75;
-  margin-top: 4px;
-  text-align: right;
-}
-
-/* 输入区域 */
-.chat-input {
+  color: #111827;
+  padding-left: 6px;
   display: flex;
   align-items: center;
-  padding: 15px;
-  border-top: 1px solid #ebeef5;
+  justify-content: space-between;
+}
+.picker-list {
+  max-height: 340px;
+  overflow-y: auto;
+}
+.picker-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.picker-item:hover {
+  background: #f5f7fa;
+}
+.picker-info {
+  display: flex;
+  flex-direction: column;
+}
+.picker-name {
+  font-size: 13px;
+  color: #1f2937;
+}
+.picker-sub {
+  font-size: 12px;
+  color: #9ca3af;
+}
+.contact-list {
+  flex: 1;
+  overflow-y: auto;
+}
+.contact-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.contact-item:hover {
+  background: #f5f7fa;
+}
+.contact-item.active {
+  background: #eef2ff;
+}
+.contact-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.contact-name {
+  font-size: 13px;
+  color: #1f2937;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.contact-online {
+  font-size: 12px;
+  color: #9ca3af;
+}
+.chat-panel {
+  flex: 1;
+  min-width: 0;
   background: #fff;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #f0f1f4;
+}
+.chat-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+.chat-head .el-button {
+  margin-left: auto;
+}
+.message-box {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+  background: #fafbfc;
+}
+.chat-empty {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 13px;
+  padding: 40px 0;
+}
+.message-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  align-items: flex-start;
+}
+.message-row.mine {
+  flex-direction: row-reverse;
+}
+.bubble-wrap {
+  max-width: 60%;
+  display: flex;
+  flex-direction: column;
+}
+.message-row.mine .bubble-wrap {
+  align-items: flex-end;
+}
+.bubble {
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #1f2937;
+  line-height: 1.6;
+  word-break: break-word;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.message-row.mine .bubble {
+  background: #4f46e5;
+  color: #fff;
+}
+.time {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 4px;
+}
+.input-area {
+  border-top: 1px solid #f0f1f4;
+  padding: 12px 16px;
+}
+.input-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+@media (max-width: 800px) {
+  .contact-panel {
+    width: 180px;
+  }
 }
 </style>

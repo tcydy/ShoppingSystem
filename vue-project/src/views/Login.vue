@@ -1,450 +1,237 @@
-<script setup>
-
-import request from "@/utils/request.js";
-import {useRouter} from "vue-router";
-import {reactive,ref} from "vue";
-import {User, Lock, Key, DataAnalysis} from '@element-plus/icons-vue'
-import {ElMessage} from "element-plus";
-import {projectName} from "../../config/config.default.js";
-
-//路由实例
-const router=useRouter()
-const userFromInst=ref(null)
-
-//角色选项
-const roleOptions=[
-    //系统角色
-  {label:'普通用户' ,value:'ROLE_USER'},
-  {label:'管理员',value:'ROLE_ADMIN'},
-
-]
-
-//登录表单
-const account=reactive({
-  username:'',
-  password:'',
-  role:'ROLE_USER'//默认选择普通用户
-})
-
-//是否同意
-const isAllow=ref(true)
-
-//表单验证规则
-const rules={
-  username:[
-    {required:true,message:'请输入用户名',trigger:'blur'},
-    {min:3,max:10,message: '长度在3到10个字符',trigger: 'blur'}
-  ],
-  password:[
-    {required:true,message:'请输入密码',trigger:'blur'},
-    {min:1,max:20,message:'长度在1到20个字符',trigger:'blur'}
-  ],
-  role:[
-    {required:true,message:'请选择角色',trigger:'change'}
-  ]
-}
-
-//登录方法
-const login =()=>
-{
-  //表单校验合法
-  userFromInst.value.validate((valid)=>
-  {//如果合法
-    if(valid)
-    {
-      request.post('/web/login',account).then((res)=>
-      {
-        if(res.code==='200')
-        {
-          localStorage.setItem('account',JSON.stringify(res.data))
-          if(res.data.role==='ROLE_ADMIN')
-          {
-            router.push('/back/home')
-          }else {
-            router.push('/front/home')
-          }
-          ElMessage.success('登录成功')
-        }
-        else {
-          ElMessage.error(res.msg||'出错啦')
-        }
-      })
-    }
-  })
-}
-
-
-</script>
-
-
 <template>
-  <div class="login-container">
-    <div class="background-shapes">
-      <div class="shape shape-1"></div>
-      <div class="shape shape-2"></div>
-      <div class="shape shape-3"></div>
-      <div class="shape shape-4"></div>
-    </div>
-
-    <div class="login-content">
-      <div class="login-left">
-        <div class="brand-logo">
-          <div class="logo-circle">
-            <AppImage src="../../config/Logo.svg"alt="Logo" class="logo-image" />
-          </div>
-          <h2 class ="brand-name">{{projectName}}</h2>
-        </div>
-        <div class="login-features">
-          <div class="feature-item">
-            <div class="feature-icon">
-              <el-icon><User/></el-icon>
-            </div>
-            <div class="feature-text">
-              <h3>用户管理</h3>
-              <p>全面的用户权限管理系统</p>
-            </div>
-          </div>
-          <div class="feature-item">
-            <div class="feature-icon">
-              <el-icon><Lock/></el-icon>
-            </div>
-            <div class="feature-text">
-              <h3>安全可靠</h3>
-              <p>多重安全防护，数据无忧</p>
-            </div>
-          </div>
-          <div class="feature-item">
-            <div class="feature-icon">
-              <el-icon><data-analysis/></el-icon>
-            </div>
-            <div class="feature-text">
-              <h3>数据融合</h3>
-              <p>多方位数据存储功能融合</p>
-            </div>
-          </div>
-        </div>
-        <div class="login-footer">
-          <p>{{new Date().getFullYear()}}{{projectName}}. 保留所有权利</p>
-        </div>
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo">商</div>
+        <h1>{{ projectName }}</h1>
+        <p class="brand-desc">一站式购物系统 · 买家 / 商家 / 管理员统一入口</p>
+        <ul class="brand-points">
+          <li>商品浏览、购物车、下单支付、评价全链路</li>
+          <li>商家发货、订单与评价管理</li>
+          <li>管理员看板、订单操作流水与撤销</li>
+        </ul>
       </div>
 
-      <div class="login-right">
-        <div class="login-form-container">
-          <h1 class="login-title">欢迎回来</h1>
-          <p class="login-subtitle">请登录您的账号继续访问</p>
+      <div class="auth-form">
+        <h2>账号登录</h2>
+        <p class="sub">请选择身份后登录</p>
 
-          <el-form :model="account":rules="rules" ref="userFromInst" class="login-form" @keydown-enter="login">
-            <el-form-item prop="username">
-              <el-input
-                placeholder="请输入用户名"
-                size="large"
-                :prefix-icon="User"
-                v-model="account.username">
-              </el-input>
-            </el-form-item>
+        <el-radio-group v-model="form.role" :disabled="!!fixedRole" class="role-group">
+          <el-radio-button v-for="item in roleOptions" :key="item.value" :value="item.value">
+            {{ item.label }}
+          </el-radio-button>
+        </el-radio-group>
 
-            <el-form-item prop="password">
-              <el-input
-                size="large"
-                :prefix-icon="Lock"
-                show-password
-                placeholder="请输入密码"
-                v-model="account.password">
-              </el-input>
-            </el-form-item>
+        <el-form :model="form" label-position="top" @submit.prevent>
+          <el-form-item label="用户名">
+            <el-input v-model="form.username" placeholder="请输入用户名" clearable @keyup.enter="login" />
+          </el-form-item>
+          <el-form-item label="密码">
+            <el-input
+              v-model="form.password"
+              type="password"
+              show-password
+              placeholder="请输入密码"
+              @keyup.enter="login"
+            />
+          </el-form-item>
+          <el-button type="primary" class="submit-btn" :loading="loading" @click="login">登录</el-button>
+        </el-form>
 
-            <el-form-item prop="role">
-              <el-select
-                v-model="account.role"
-                placeholder="请选择角色"
-                size="large"
-                style="width:100%">
-                <el-option
-                  v-for="item in roleOptions"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value">
-                </el-option>
-              </el-select>
-            </el-form-item>
-
-            <el-form-item>
-              <el-checkbox v-model="isAllow" class="allow-warp">
-                我已阅读并同意 <a href="#" class="link">《隐私政策》</a>和<a href="#" class="link">《服务条款》</a>
-              </el-checkbox>
-            </el-form-item>
-
-            <el-form-item>
-              <el-button
-                class="login-button"
-                type="primary"
-                size="large"
-                :disabled="!isAllow"
-                @click="login">
-                登录
-              </el-button>
-            </el-form-item>
-
-            <div class="register-link">
-              还没有账号？<a @click="router.push('/register')" class="link">立即注册</a>
-            </div>
-          </el-form>
+        <div class="auth-links">
+          <router-link :to="{ path: '/register', query: { role: form.role } }">没有账号？去注册</router-link>
+          <router-link v-if="form.role !== 'ROLE_USER'" to="/login">切换买家登录</router-link>
+          <router-link v-if="form.role !== 'ROLE_SELLER'" to="/seller/login">商家入口</router-link>
+          <router-link v-if="form.role !== 'ROLE_ADMIN'" to="/admin/login">管理员入口</router-link>
         </div>
-
       </div>
     </div>
   </div>
 </template>
 
-<style scoped lang="scss">
-.login-container{
-  width:100%;
-  height:100vh;
-  display:flex;
-  justify-content: center;
-  align-items: center;
-  background: linear-gradient(135deg,#f0f4f8 0%,#d7e3f3 100%);
-  position: relative;
-  overflow: hidden;
-}
-.background-shapes{
-  position: absolute;
-  width:100%;
-  height: 100%;
-  z-index: 0;
-  .shape{
-    position: absolute;
-    border-radius: 50%;
+<script setup>
+import { computed, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import request, { setAccount } from '@/utils/request'
+import { HOME_BY_ROLE } from '@/router/index.js'
+import { projectName } from '../../config/config.default.js'
 
-    &-1{
-     width: 300px;
-      height: 300px;
-      background: linear-gradient(45deg, rgba(64, 132, 217, 0.1) 0%, rgba(64, 132, 217, 0.05) 100%);
-      top: -100px;
-      left:-100px;
-    }
-    &-2 {
-      width: 200px;
-      height: 200px;
-      background: linear-gradient(45deg, rgba(126, 87, 194, 0.1) 0%, rgba(126, 87, 194, 0.05) 100%);
-      bottom: -50px;
-      right: 10%;
-    }
+const route = useRoute()
+const router = useRouter()
 
-    &-3 {
-      width: 150px;
-      height: 150px;
-      background: linear-gradient(45deg, rgba(66, 165, 245, 0.1) 0%, rgba(66, 165, 245, 0.05) 100%);
-      top: 20%;
-      right: -50px;
-    }
+// /seller/login 、/admin/login 由路由 meta 固定身份；同一组件被不同登录路由复用时需响应式跟随
+const fixedRole = computed(() => route.meta.role || '')
+const roleOptions = [
+  { label: '买家', value: 'ROLE_USER' },
+  { label: '商家', value: 'ROLE_SELLER' },
+  { label: '管理员', value: 'ROLE_ADMIN' },
+]
 
-    &-4 {
-      width: 250px;
-      height: 250px;
-      background: linear-gradient(45deg, rgba(239, 83, 80, 0.08) 0%, rgba(239, 83, 80, 0.04) 100%);
-      bottom: 10%;
-      left: 10%;
+const form = reactive({
+  username: '',
+  password: '',
+  role: fixedRole.value || 'ROLE_USER',
+})
+const loading = ref(false)
+
+watch(fixedRole, (role) => {
+  form.role = role || 'ROLE_USER'
+})
+
+async function login() {
+  if (!form.username || !form.password) {
+    ElMessage.warning('请输入用户名和密码')
+    return
+  }
+  loading.value = true
+  try {
+    const res = await request.post('/web/login', {
+      username: form.username,
+      password: form.password,
+      role: form.role,
+    })
+    if (String(res.code) !== '200' || !res.data) return
+    const data = res.data
+    if (!data.token) {
+      ElMessage.error('登录失败，请稍后重试')
+      return
     }
+    setAccount({
+      id: data.id,
+      username: data.username,
+      nickname: data.nickname,
+      avatarUrl: data.avatarUrl,
+      role: data.role || form.role,
+      token: data.token,
+    })
+    ElMessage.success('登录成功')
+    const redirect = route.query.redirect
+    if (typeof redirect === 'string' && redirect.startsWith('/')) {
+      router.replace(redirect)
+    } else {
+      router.replace(HOME_BY_ROLE[form.role])
+    }
+  } finally {
+    loading.value = false
   }
 }
+</script>
 
-.login-content{
-  width:1000px;
-  height:600px;
-  display:flex;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 20px 20px rgba(0,0,0,0.1);
-  position: relative;
-  z-index: 1;
-  background: rgba(255,255,255,0.9);
-  backdrop-filter: blur(10px);
-  border:1px solid rgba(255,255,255,0.5);
+<style scoped>
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 45%, #ecfeff 100%);
+  padding: 24px;
 }
-.login-left{
-  width:40%;
-  /* 低饱和奶黄渐变保留，轻微降低饱和度适配紫色搭配 */
-  background:linear-gradient(135deg,#fff299 0%,#ebdd77 100%);
-  padding:40px;
+.auth-card {
+  width: 960px;
+  max-width: 100%;
+  min-height: 520px;
+  display: flex;
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.12);
+}
+.auth-brand {
+  width: 46%;
+  padding: 48px 40px;
+  color: #fff;
+  background: linear-gradient(160deg, #4f46e5 0%, #6366f1 55%, #22d3ee 130%);
   display: flex;
   flex-direction: column;
-  position:relative;
-  overflow: hidden;
 }
-.brand-logo{
+.brand-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.18);
   display: flex;
   align-items: center;
-  margin-bottom: 60px;
-  position:relative;
-  z-index: 1;
-  
-  .brand-name{
-    color: #4a2c70;
-  }
-
-  .logo-circle{
-    width:50px;
-    height: 50px;
-    border-radius: 50%;
-    /* 替换纯黑为深紫色，黄紫主题搭配 */
-    background-color: #6b42a8;
-    margin-right: 12px;
-    box-shadow: 0 4px 10px rgba(107, 66, 168, 0.2);
-    position: relative;
-
-    .logo-image{
-      width: 40px;
-      height: 40px;
-      object-fit: contain;
-      position: absolute;
-      top:50%;
-      left:50%;
-      transform: translate(-50%,-50%);
-      color: white
-    }
-
-  }
-
-  .brand-name{
-    font-size: 20px;
-    font-weight: 600;
-  }
-}
-
-.login-features{
-  flex:1;
-  display: flex;
-  flex-direction: column;
   justify-content: center;
-  position:relative;
-  z-index: 1;
-
-  .feature-item{
-    display: flex;
-    align-items:center;
-    margin: 30px;
-    
-    .feature-text {
-      color: #4a2c70;
-    }
-
-    .feature-icon{
-      width:48px;
-      height:48px;
-      border-radius: 12px;
-      /* 深色图标块统一改为深紫，消除突兀纯黑 */
-      background-color: #6b42a8;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      margin-right: 16px;
-      box-shadow: 0 4px 10px rgba(107, 66, 168, 0.2);
-
-      .el-icon{
-        font-size:24px;
-        color: #fff;
-      }
-    }
-
-    .feature-text{
-      h3{
-        font-size:16px;
-        margin:0 0 5px 0;
-        font-weight: 600;
-      }
-
-      p{
-        font-size: 14px;
-        margin:0;
-        opacity: 0.8;
-      }
-    }
-  }
+  font-size: 26px;
+  font-weight: 700;
+  margin-bottom: 22px;
 }
-
-.login-footer{
-  font-size:12px;
-  opacity: 0.8;
-  text-align: center;
-  position:relative;
-  z-index: 1;
-  /* 页脚文字改用柔和紫色 */
-  color: #5c388a;
+.auth-brand h1 {
+  margin: 0 0 10px;
+  font-size: 26px;
+  letter-spacing: 1px;
 }
-
-.login-right{
-  width: 60%;
-  background-color: transparent;
+.brand-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.85);
+}
+.brand-points {
+  margin: 28px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 2;
+  color: rgba(255, 255, 255, 0.88);
+}
+.auth-form {
+  flex: 1;
+  padding: 52px 48px 36px;
+}
+.auth-form h2 {
+  margin: 0;
+  font-size: 22px;
+  color: #111827;
+}
+.sub {
+  margin: 8px 0 22px;
+  font-size: 13px;
+  color: #9ca3af;
+}
+.role-group {
+  margin-bottom: 22px;
+  width: 100%;
+}
+.role-group :deep(.el-radio-button) {
+  flex: 1;
+}
+.role-group :deep(.el-radio-button__inner) {
+  width: 100%;
+}
+.submit-btn {
+  width: 100%;
+  height: 42px;
+  font-size: 15px;
+  margin-top: 6px;
+}
+.auth-links {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  position: relative;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 20px;
+  font-size: 13px;
 }
-
-.login-form-container
-{
-  width: 360px;
-  position: relative;
-  z-index: 1;
-}
-
-.login-title{
-  font-size: 28px;
-  font-weight: 600;
-  /* 标题主色改为深紫，统一主题 */
-  color:#4a2c70;
-  margin:0 0 8px 0;
-}
-
-.login-subtitle{
-  font-size: 16px;
-  color:#775599;
-  margin:0 0  40px 0;
-}
-
-.login-form{
-  .allow-warp{
-    font-size: 14px;
-    color:#775599;
-  }
-  .login-button{
-    width: 100%;
-    height: 48px;
-    font-size: 16px;
-    font-weight: 500;
-    margin-top:10px;
-    /* 按钮黄色渐变保留，文字替换紫色呼应搭配 */
-    background: linear-gradient(to right, #ffe618, #e9d866);
-    border:none;
-    color: #4a2c70;
-
-    &:hover{
-      background: linear-gradient(to right, #ffe618, #ddcc5c);
-    }
-
-    &:disabled{
-      background: linear-gradient(to right, #fff2b0, #f3e699);
-      color: #8866aa;
-    }
-  }
-}
-
-.register-link{
-  text-align: center;
-  margin-top:20px;
-  font-size: 14px;
-  color:#775599;
-}
-
-.link{
-  /* 链接黄紫调和，紫色高亮 */
-  color: #6b42a8;
+.auth-links a {
+  color: #6366f1;
   text-decoration: none;
-  cursor:pointer;
-  &:hover{
-    text-decoration: underline;
-    color: #ffe618;
+}
+.auth-links a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 768px) {
+  .auth-card {
+    flex-direction: column;
+  }
+  .auth-brand {
+    width: 100%;
+    padding: 28px;
+  }
+  .brand-points {
+    display: none;
+  }
+  .auth-form {
+    padding: 28px;
   }
 }
 </style>

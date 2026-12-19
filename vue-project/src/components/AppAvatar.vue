@@ -1,11 +1,11 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { resolveImageUrl } from '@/utils/image';
+import { resolveImageUrl, FALLBACK_AVATAR } from '@/utils/image';
 
 const props = defineProps({
   src: { type: String, default: '' },
-  fallback: { type: String, default: '/default-avatar.png' } // 默认头像
+  fallback: { type: String, default: FALLBACK_AVATAR }
 });
 
 const isError = ref(false);

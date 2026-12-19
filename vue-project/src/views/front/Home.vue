@@ -1,244 +1,407 @@
-<script setup>
-import {ref,onMounted} from "vue";
-import request from '@/utils/request.js';
-import {useRouter} from "vue-router";
-import {MuteNotification} from "@element-plus/icons-vue";
-import AppImage from "@/components/AppImage.vue";
-
-const router=useRouter()
-
-const notices = ref([])
-const loadNotice = ()=>{
-  request.get('/notice').then(res=>{
-    notices.value = res.data
-  })
-}
-
-
-const showNotice = ref(true)
-const closeNotice =()=>{
-  showNotice.value=false
-}
-
-const types = ref([])
-const loadType =()=>{
-  request.get('/type').then(res=>{
-    types.value = res.data
-  })
-}
-
-
-const hotTypes = ref([])
-const loadHotType =()=>{
-  request.get('/type/hot').then(res=>{
-    hotTypes.value = res.data
-    console.log(res);//测试
-    //console.log(hotTypes.goodsList);
-  })
-}
-
-
-const banners = ref([])
-const loadBanner =()=>{
-  request.get('/banner').then(res=>{
-    banners.value = res.data
-  })
-}
-
-
-const categoryColors = [
-  'linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%)',
-  'linear-gradient(135deg, #ffd93d 0%, #ffe66d 100%)',
-  'linear-gradient(135deg, #6bcf7f 0%, #8fe99e 100%)',
-  'linear-gradient(135deg, #ff6b9d 0%, #ffa5c5 100%)'
-]
-
-const goods=ref([])
-const loadGoods=()=>{
-  request.get('/goods').then(res=>{
-    goods.value=res.data
-  })
-}
-
-
-const getProvine=(place)=>{
-  return place?place.split('/')[0]:'';
-}
-
-
-const users=ref([])
-const getUser=(userId)=>{
-  return users.value.find(user=>Number(user.id)===Number(userId))||{}
-}
-
-const loadUser=()=>{
-  request.get('/user').then(res=>{
-    users.value=res.data;
-  })
-}
-
-
-onMounted(() => {
-  loadNotice()
-  loadType()
-  loadHotType()
-  loadBanner()
-  loadGoods()
-  loadUser()
-})
-
-</script>
-
 <template>
-  <div style="width:100%;min-height:300px;background-color: #f3f3f3;padding:10px">
-    <div style="width:85%;margin:0 auto;height:100%;">
-      <!-- 广播条 -->
-      <div style="width: 100%;height: 50px;padding-left: 10px;padding-right: 10px;cursor:pointer" v-if="showNotice">
-        <el-carousel height="50px" direction="vertical" :interval="3000" indicator-position="none">
-          <el-carousel-item v-for="notice in notices" :key="notice.id">
-            <div style="display:flex;margin-top: 20px;display: flex;justify-content: space-between;">
-               <span style="color: #606266;cursor: default;">{{ notice.name }}:{{ notice.info }}</span>
-               <span style="font-size:18px;color: grey;cursor: pointer;" @click="closeNotice">X</span>
-            </div>
+  <div class="home-page">
+    <!-- 轮播 + 公告 -->
+    <section class="hero">
+      <div class="hero-banner">
+        <el-carousel v-if="banners.length" height="300px" :interval="4000" arrow="hover">
+          <el-carousel-item v-for="item in banners" :key="item.id">
+            <img class="banner-img" :src="resolveImageUrl(item.img)" :alt="item.name" />
           </el-carousel-item>
         </el-carousel>
+        <div v-else class="banner-placeholder">暂无轮播图</div>
       </div>
-      <div style="display: flex;gap:20px;height: 430px;padding: 10px">
-        <!-- 左边分类 -->
-        <div style="height: 100%;flex:1;padding: 10px;background-color: white;border:1px solid #dfdfdf;border-radius: 10px;">
-          <div style="width:100%;height: 100%;display:flex;flex-direction: column;gap:18px;justify-content: center;align-items: center;">
-            <div v-for="item in types":key="item.id" style="display: flex;" class="type-item">
-              <div id="card-jump" style="display:flex;gap:10px;cursor: pointer;" @click="router.push('/front/search?typeId='+item.id)+'&keyword='+null">
-                  <AppImage :src="item.icon" style="width:20px;height: 20px;object-fit: fill;" alt=""/>
-                  <span style="font-weight: 500">{{ item.name }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <!-- 中间长方形轮播提示条 -->
-        <div style="height: 100%;flex:2;border-radius: 10px;">
-          <el-carousel height="410px">
-            <el-carousel-item v-for="banner in banners" :key="banner.id">
-             <div style="height: 100%;width: 100%;position: relative;cursor: default;">
-                <div style="position: absolute;top:50%;left:10%">
-                  <span style="font-size: 20px;color:white;font-weight: bolder">{{ banner.name }}</span>
-                </div>
-                <AppImage :src="banner.img" style="height: 100%;width: 100%;object-fit: fill;border-radius: 10px;" alt=""/>
-             </div>
-            </el-carousel-item>
-          </el-carousel>
-        </div>
-        <!-- 右边热门分类 -->
-        <div style="height: 100%;flex:5;display: grid;grid-template-columns: repeat(2,1fr);gap:20px">
-          <div v-for="(item,index) in hotTypes":key="item.id" class="hotType-item":style="{background:categoryColors[index],gap:'5px'}">
-            <!-- 分类信息 -->
-            <div style="width:100px;display: flex; flex-direction: column; align-items: center;margin: auto;cursor: pointer;"
-              @click="router.push('/front/search?typeId='+item.id)+'&keyword='+null">
-              <div>
-                <span style="color: white;font-size: 16px;font-weight: 500;">{{ item.name }}</span>
-              </div>
-              <div>
-                <span style="color:white;font-size: 12px;">{{ item.info }}</span>
-              </div>
-              <div style="margin-top:20px">
-                <AppImage :src="item.img" style="height:90px;width:90px;object-fit:cover" alt=""/>
-              </div>
-            </div>
-            <!-- 分类右边的商品信息 -->
-            <div style="margin: auto;height: 160px;background:rgba(255,255,255,0.8);width:70%;border-radius: 20px;padding:10px;display: grid;grid-template-columns: repeat(3, 1fr);gap: 5px;">
-              <div v-for="goods in item.goodsList":key="goods.id" style="margin: auto;"  class="hotType-item-goods">
-                <div style="flex:1;cursor: pointer;" @click="router.push('/front/goodsDetail?id='+goods.id)">
-                  <div style="height:110px;width:100%">
-                    <AppImage :src="goods.img" style="width:100%;height: 100%;object-fit: cover;border-radius: 10px;" alt=""/>
-                  </div>
-                  <div style="text-align: center;margin-top: 5px;">
-                    <span style="color: orangered;font-size: 16px;font-weight: 1000;">¥{{ goods.price }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div>
-    <div style="width:80%;margin: 0 auto;height: 100%;">
-      <div style="display: flex;justify-content: space-between;margin-top: 50px;margin-bottom: 20px">
-        <div>
-          <span style="font-size: 40px;font-weight: bolder">精选好物</span>
-        </div>
-        <div @click="router.push({path: '/front/search',query: {typeId: 0,keyword: undefined}})" style="cursor: pointer;">
-          <span style="color:#3a76c4">查看全部</span>
-        </div>
-      </div>
-      <!-- 下面的热门商品 -->
-      <div style="display: grid;grid-template-columns:repeat(4,1fr);gap:20px;grid-auto-flow: row;">
-        <div style="height: 380px;width: 100%;background-color: white;overflow: hidden;border:1px solid #e5e5e5;border-radius: 8px;box-shadow: 0 2px 8px rgba(0,0,0,0.04);cursor: pointer;" 
-        v-for="item in goods" :key="item.id" @click="router.push('/front/goodsDetail?id=' + item.id)">
-          <div style="height: 240px;width: 100%">
-            <AppImage :src="item.img" alt="" style="height:100%;width:100%;object-fit:cover;overflow: hidden"/>
-          </div>
-          <div style="padding: 10px;width: 100%;min-height: 100px">
-            <div style="display: flex;gap:5px;overflow: hidden">
-              <div style="width: 40px;text-decoration: underline;text-decoration-color: #ffe618;text-decoration-thickness: 8px;text-underline-offset: -4px;">
-                <span style="font-weight: bolder;white-space:nowrap;font-size: 16px">{{ item.shipment }}</span>
-              </div>
-              <div style="line-height: 1.4;overflow: hidden;overflow: hidden;text-overflow: ellipsis;white-space: nowrap">
-                <span style="font-size: 16px;font-weight: bolder">{{item.name}}</span>
-              </div>
-            </div>
-            <div style="display: flex;justify-content: space-between">
-              <div>
-                <span style="color: orangered">￥{{item.price}}</span>
-              </div>
-              <div>
-                <el-tag style="color: #409eff" type="place" effect="plain">{{getProvine(item.place)}}</el-tag>
-              </div>
-            </div>
-            <el-divider style="margin: 15px;"></el-divider>
-            <div style="display: flex;gap: 5px;align-items: center">
-              <div>
-                <AppAvatar :src="getUser(item.userId).avatarUrl" :size="30"/>
-              </div>
-              <div>
-                <span style="font-size: 14px;color: gray;">{{getUser(item.userId).nickname || getUser(item.userId).username || '未知用户'}}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
 
+      <aside class="hero-side">
+        <div class="side-card notice-card">
+          <div class="side-title">
+            <el-icon><Bell /></el-icon>
+            <span>平台公告</span>
+            <router-link to="/front/user/notices" class="more">更多</router-link>
+          </div>
+          <ul class="notice-list">
+            <li v-for="item in notices" :key="item.id" :title="item.info">
+              <span class="dot"></span>
+              <span class="notice-name">{{ item.name }}</span>
+            </li>
+            <li v-if="!notices.length" class="empty">暂无公告</li>
+          </ul>
+        </div>
+        <div class="side-card quick-card">
+          <div class="side-title">
+            <el-icon><Menu /></el-icon>
+            <span>商品分类</span>
+          </div>
+          <div class="type-grid">
+            <router-link
+              v-for="item in types"
+              :key="item.id"
+              class="type-item"
+              :to="{ path: '/front/goods', query: { typeId: item.id } }"
+            >
+              <AppImage v-if="item.icon" :src="item.icon" class="type-icon" />
+              <span>{{ item.name }}</span>
+            </router-link>
+            <span v-if="!types.length" class="empty">暂无分类</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- 分类楼层 -->
+    <section v-for="floor in hotTypes" :key="floor.id" class="floor">
+      <div class="floor-head">
+        <h3>{{ floor.name }}</h3>
+        <span class="floor-info">{{ floor.info }}</span>
+        <router-link class="more" :to="{ path: '/front/goods', query: { typeId: floor.id } }">
+          查看全部 <el-icon><ArrowRight /></el-icon>
+        </router-link>
+      </div>
+      <div class="goods-row">
+        <router-link
+          v-for="goods in floor.goodsList"
+          :key="goods.id"
+          :to="`/front/goods/${goods.id}`"
+          class="goods-card"
+        >
+          <AppImage :src="goods.img" class="goods-img" />
+          <div class="goods-body">
+            <p class="goods-name">{{ goods.name }}</p>
+            <p class="goods-meta">{{ goods.place || '全国发货' }}</p>
+            <p class="goods-price">
+              <span class="price">¥{{ formatMoney(goods.price) }}</span>
+              <span v-if="goods.rePrice" class="re-price">¥{{ formatMoney(goods.rePrice) }}</span>
+            </p>
+          </div>
+        </router-link>
+        <el-empty v-if="!floor.goodsList || !floor.goodsList.length" description="该分类暂无商品" :image-size="70" />
+      </div>
+    </section>
+
+    <!-- 热门推荐 -->
+    <section class="floor">
+      <div class="floor-head">
+        <h3>热门推荐</h3>
+        <span class="floor-info">按浏览量排序</span>
+        <router-link class="more" to="/front/goods">查看全部 <el-icon><ArrowRight /></el-icon></router-link>
+      </div>
+      <div v-loading="loadingHot" class="goods-grid">
+        <router-link
+          v-for="goods in hotGoods"
+          :key="goods.id"
+          :to="`/front/goods/${goods.id}`"
+          class="goods-card grid-card"
+        >
+          <AppImage :src="goods.img" class="goods-img" />
+          <div class="goods-body">
+            <p class="goods-name">{{ goods.name }}</p>
+            <p class="goods-meta">浏览 {{ goods.pageView || 0 }} 次</p>
+            <p class="goods-price">
+              <span class="price">¥{{ formatMoney(goods.price) }}</span>
+              <span v-if="goods.rePrice" class="re-price">¥{{ formatMoney(goods.rePrice) }}</span>
+            </p>
+          </div>
+        </router-link>
+      </div>
+      <el-empty v-if="!loadingHot && !hotGoods.length" description="暂无热门商品" />
+    </section>
+  </div>
 </template>
 
+<script setup>
+import { onMounted, ref } from 'vue'
+import { ArrowRight, Bell, Menu } from '@element-plus/icons-vue'
+import request from '@/utils/request'
+import { resolveImageUrl } from '@/utils/image'
+import { formatMoney } from '@/utils/dict'
+
+const banners = ref([])
+const notices = ref([])
+const types = ref([])
+const hotTypes = ref([])
+const hotGoods = ref([])
+const loadingHot = ref(false)
+
+async function loadBanner() {
+  const res = await request.get('/banner')
+  if (String(res.code) === '200') banners.value = res.data || []
+}
+
+async function loadNotice() {
+  const res = await request.get('/notice')
+  if (String(res.code) === '200') notices.value = (res.data || []).slice(0, 5)
+}
+
+async function loadTypes() {
+  const res = await request.get('/type')
+  if (String(res.code) === '200') {
+    types.value = (res.data || []).filter((item) => item.status !== false)
+  }
+}
+
+async function loadHotTypes() {
+  const res = await request.get('/type/hot')
+  if (String(res.code) !== '200') return
+  // 后端楼层里可能混入已下架商品，前端兜底过滤
+  hotTypes.value = (res.data || [])
+    .map((item) => ({
+      ...item,
+      goodsList: (item.goodsList || []).filter((g) => Number(g.status) === 0),
+    }))
+    .filter((item) => item.goodsList.length)
+}
+
+async function loadHotGoods() {
+  loadingHot.value = true
+  try {
+    const res = await request.get('/goods/hot')
+    if (String(res.code) === '200') {
+      // listHot 未过滤上下架状态，这里必须只保留上架商品
+      hotGoods.value = (res.data || []).filter((item) => Number(item.status) === 0)
+    }
+  } finally {
+    loadingHot.value = false
+  }
+}
+
+onMounted(() => {
+  loadBanner()
+  loadNotice()
+  loadTypes()
+  loadHotTypes()
+  loadHotGoods()
+})
+</script>
+
 <style scoped>
-
-#card-jump:hover{
-  background-color: #c8c8c8;
-  border-radius: 5px;
-}
-
-.hotType-item{
-  height: 195px;width:100%;
-  border-radius: 10px;
-  padding:10px;
+.home-page {
   display: flex;
-  gap:20px;
-  transition: all 0.2s ease;
+  flex-direction: column;
+  gap: 22px;
 }
-
-.hotType-item:hover{
-  transform: translateY(-5px);
+.hero {
+  display: flex;
+  gap: 16px;
 }
-
-.hotType-item-goods{
-  transition: all 0.2s ease;
+.hero-banner {
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
 }
-
-.hotType-item-goods:hover{
-  scale:1.05;
+.banner-img {
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+  display: block;
 }
-
+.banner-placeholder {
+  height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  background: #fff;
+}
+.hero-side {
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.side-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.notice-card {
+  flex: 1;
+}
+.side-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 10px;
+}
+.side-title .more {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: #9ca3af;
+  text-decoration: none;
+}
+.notice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  color: #4b5563;
+}
+.notice-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  overflow: hidden;
+}
+.notice-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #a5b4fc;
+  flex-shrink: 0;
+}
+.empty {
+  color: #9ca3af;
+}
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.type-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #4b5563;
+  text-decoration: none;
+  background: #f8fafc;
+}
+.type-item:hover {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+.type-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.floor {
+  background: #fff;
+  border-radius: 12px;
+  padding: 18px 20px 20px;
+}
+.floor-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.floor-head h3 {
+  margin: 0;
+  font-size: 17px;
+  color: #111827;
+}
+.floor-info {
+  font-size: 12px;
+  color: #9ca3af;
+}
+.floor-head .more {
+  margin-left: auto;
+  font-size: 13px;
+  color: #6b7280;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.goods-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.goods-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+  min-height: 60px;
+}
+.goods-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #f0f1f4;
+  border-radius: 10px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.2s;
+  background: #fff;
+}
+.goods-card:hover {
+  border-color: #c7d2fe;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.12);
+  transform: translateY(-2px);
+}
+.goods-img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+  background: #f2f3f5;
+}
+.grid-card .goods-img {
+  height: 130px;
+}
+.goods-body {
+  padding: 10px 10px 12px;
+}
+.goods-name {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #1f2937;
+  line-height: 1.4;
+  height: 36px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.goods-meta {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+.goods-price {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.price {
+  color: #ef4444;
+  font-size: 15px;
+  font-weight: 600;
+}
+.re-price {
+  color: #9ca3af;
+  font-size: 12px;
+  text-decoration: line-through;
+}
+@media (max-width: 1000px) {
+  .hero {
+    flex-direction: column;
+  }
+  .hero-side {
+    width: 100%;
+  }
+  .goods-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .goods-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
 </style>

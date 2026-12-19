@@ -1,10 +1,10 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { resolveImageUrl } from '@/utils/image';
+import { resolveImageUrl, FALLBACK } from '@/utils/image';
 
 const props = defineProps({
   src: { type: String, default: '' },
-  fallback: { type: String, default: '/default-image.png' } // 换成你项目里的默认图路径
+  fallback: { type: String, default: FALLBACK }
 });
 
 const isError = ref(false);

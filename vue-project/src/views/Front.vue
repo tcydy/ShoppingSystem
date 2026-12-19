@@ -1,394 +1,274 @@
-<script setup>
-
-//路由实例
-
-
-import {useRoute, useRouter} from "vue-router";
-import {projectName} from "../../config/config.default.js";
-import {ElMessage} from "element-plus"
-import { User, Lock, SwitchButton, Search, Plus, ChatDotRound, Document, Star,House } from '@element-plus/icons-vue';
-import { computed, ref } from "vue";
-import request from '@/utils/request.js';
-import Type from "@/views/back/Type.vue";
-
-const router=useRouter();
-const route=useRoute();
-
-
-//用户信息
-const account=ref(
-    localStorage.getItem('account')?JSON.parse(localStorage.getItem('account')):{}
-)
-
-//当前激活的菜单项
-const activeMenu=computed(()=>route.path)
-//退出登录
-const logout=()=>{
-  localStorage.removeItem('account')
-  ElMessage.success('退出成功')
-  router.push('/login')
-}
-
-const handleUpdateAccount=(updatedAccount)=>
-{
-  //更新组件中的用户信息
-  account.value=updatedAccount
-  localStorage.setItem('account',JSON.stringify(updatedAccount))
-  ElMessage.success('用户信息已更新')
-}
-const keyword=ref('')
-const toSearch=()=>{
-  router.push('/front/search?typeId=0&keyword='+keyword.value)
-}
-
-const my = ref([])
-const getAccount=()=>{
-  request.get('/web/userInfo').then(res => {
-    if(res.code==='200'&&res.data){
-      my.value=res.data
-      console.log(res.data)
-      console.log(my.value)
-    }else{
-      ElMessage.error(res.msg)
-    }
-  })
-}
-getAccount()
-
-
-</script>
-
 <template>
-  <div class="front-container">
-  <!--顶部导航栏-->
-    <header class="header-nav">
-      <div class="header-left-wrap" @click="router.push('/front/home')">
-        <div class="logo-wrap">
-          <div class="logo">
-            <img src="../../config/Logo.svg" alt="Logo"/>
-          </div>
+  <div class="front-layout">
+    <header class="app-header">
+      <div class="header-inner">
+        <router-link to="/front/home" class="logo">
+          <span class="logo-mark">商</span>
+          <span class="logo-text">{{ projectName }}</span>
+        </router-link>
+
+        <nav class="nav">
+          <router-link to="/front/home">首页</router-link>
+          <router-link to="/front/goods">全部商品</router-link>
+          <router-link to="/front/user/coupons">领券中心</router-link>
+          <router-link to="/front/chat">在线客服</router-link>
+        </nav>
+
+        <div class="search-box">
+          <el-input
+            v-model="keyword"
+            placeholder="搜索商品名称"
+            clearable
+            @keyup.enter="doSearch"
+          >
+            <template #append>
+              <el-button @click="doSearch">
+                <el-icon><Search /></el-icon>
+              </el-button>
+            </template>
+          </el-input>
         </div>
-      </div>
 
-      <div style="height: 40px;width: 500px;background-color: white;border-radius: 40px;display: flex;align-items: center;justify-content: space-between" >
+        <div class="actions">
+          <router-link to="/front/cart" class="action-item">
+            <el-badge :value="cartCount" :hidden="!cartCount" :max="99">
+              <el-icon :size="20"><ShoppingCart /></el-icon>
+            </el-badge>
+            <span>购物车</span>
+          </router-link>
+          <router-link to="/front/user/notices" class="action-item">
+            <el-badge :value="noticeUnread" :hidden="!noticeUnread" :max="99">
+              <el-icon :size="20"><Bell /></el-icon>
+            </el-badge>
+            <span>消息</span>
+          </router-link>
 
-
-        <div style="margin-left: 20px">
-          <input v-model="keyword" placeholder="搜索你想要的闲置商品" style="height: 40px;border:none;outline: none;background-color: transparent"/>
+          <el-dropdown trigger="click" @command="onCommand">
+            <div class="user-entry">
+              <AppAvatar :src="account?.avatarUrl" :size="30" />
+              <span class="nickname">{{ account?.nickname || account?.username }}</span>
+              <el-icon><ArrowDown /></el-icon>
+            </div>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="/front/person">个人中心</el-dropdown-item>
+                <el-dropdown-item command="/front/user/orders">我的订单</el-dropdown-item>
+                <el-dropdown-item command="/front/user/address">收货地址</el-dropdown-item>
+                <el-dropdown-item command="/front/user/coupons">我的优惠券</el-dropdown-item>
+                <el-dropdown-item command="/front/password" divided>修改密码</el-dropdown-item>
+                <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
-        <div style="margin-right: 10px">
-          <el-button :icon="Search" size="large" type="primary" style="border-radius: 20px;width: 100px;height: 20px" @click="toSearch">搜索</el-button>
-        </div>
-
-      </div>
-
-      <div class="user-wrap">
-  <!--      未登录状态显示登录注册按钮-->
-        <template v-if="!account.id">
-          <div class="btn-login">
-            <el-button @click="router.push('/login')">登录</el-button>
-          </div>
-          <div class="btn-register" style="margin-left:10px">
-            <el-button @click="router.push('/register')">注册</el-button>
-          </div>
-        </template>
-        <!--一登录状态显示用户头像和下拉菜单-->
-        <el-dropdown v-else class="custom-dropdown">
-          <div class="user-avatar avatar-with-border">
-            <AppImage :src="account.avatarUrl || 'https://via.placeholder.com/40'" alt="avatar"/>
-            //<AppImage :src="account.avatarUrl || 'https://picsum.photos/40/40'" alt="avatar" />
-          </div>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item>{{account.nickname}}</el-dropdown-item>
-              <el-dropdown-item>
-                <router-link to="/front/person" class="dropdown-link">
-                  <el-icon><User/></el-icon>
-                  <span>个人信息</span>
-                </router-link>
-              </el-dropdown-item>
-              <el-dropdown-item>
-                <router-link to="/front/password" class="dropdown-link">
-                  <el-icon><Lock/></el-icon>
-                  <span>修改密码</span>
-                </router-link>
-              </el-dropdown-item>
-              <el-dropdown-item>
-                <div @click="logout"class="dropdown-link">
-                  <el-icon><SwitchButton/></el-icon>
-                  <span>退出登录</span>
-                </div>
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
       </div>
     </header>
-    <!--  主内容区域-->
-    <div class="main-content">
-      <router-view @update-account="handleUpdateAccount"></router-view>
-    </div>
-    <!--  页脚-->
-    <footer class="front-footer">
-      <p>@{{new Date().getFullYear()}}{{projectName}}.保留所有权利</p>
-    </footer>
-    <div style="width: 58px;background-color:#fff;position: fixed;right: 28px;top: 50%;transform: translateY(-50%);border-radius: 14px;padding: 0;box-shadow: 0 8px 24px rgba(0,0,0,0.16);overflow: hidden;z-index: 1700;">
 
-      <div style="width: 58px;height: 58px;border-bottom:1px solid #eeeeee;padding: 0" class="side-bar-item" :class="{'is-active':route.path==='/front/publish'}" @click="router.push('/front/publish')"  >
-        <div style="display: flex;justify-content: center;font-size: 20px">
-          <el-icon><Plus/></el-icon>
-        </div>
-        <div style="display: flex;justify-content: center;font-size: 12px;margin-top: 4px">
-          <span>发布</span>
-        </div>
-      </div>
+    <main class="app-main">
+      <router-view />
+    </main>
 
-      <div style="width: 58px;height: 58px;border-bottom:1px solid #eeeeee;padding: 0"class="side-bar-item" :class="{'is-active':route.path==='/front/message'}" @click="router.push('/front/message')">
-        <div style="display: flex;justify-content: center;font-size: 20px">
-          <el-icon><ChatDotRound/></el-icon>
-        </div>
-        <div style="display: flex;justify-content: center;font-size: 12px;margin-top: 4px">
-          <span>消息</span>
-        </div>
-      </div>
-
-      <div style="width: 58px;height: 58px;border-bottom:1px solid #eeeeee;padding: 0"class="side-bar-item" :class="{'is-active':route.path==='/front/orders'}" @click="router.push('/front/orders')">
-        <div style="display: flex;justify-content: center;font-size: 20px">
-          <el-icon><Document/></el-icon>
-        </div>
-        <div style="display: flex;justify-content: center;font-size: 12px;margin-top: 4px">
-          <span>订单</span>
-        </div>
-      </div>
-
-      <div style="width: 58px;height: 58px;border-bottom:1px solid #eeeeee;padding: 0"class="side-bar-item" :class="{'is-active':route.path==='/front/collect'}" @click="router.push('/front/collect')">
-        <div style="display: flex;justify-content: center;font-size: 20px">
-          <el-icon><Star/></el-icon>
-        </div>
-        <div style="display: flex;justify-content: center;font-size: 12px;margin-top: 4px">
-          <span>收藏</span>
-        </div>
-      </div>
-
-      <div style="width: 58px;height: 58px;border-bottom:none;padding: 0"class="side-bar-item" :class="{'is-active':route.path==='/front/user'}" @click="router.push('/front/user?id='+my.id)">
-        <div style="display: flex;justify-content: center;font-size: 20px">
-          <el-icon><User/></el-icon>
-        </div>
-        <div style="display: flex;justify-content: center;font-size: 12px;margin-top: 4px">
-          <span>我的</span>
-        </div>
-      </div>
-
-    </div>
-
-
+    <footer class="app-footer">© {{ year }} {{ projectName }} · 购物系统演示</footer>
   </div>
-
-
 </template>
 
+<script setup>
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { ArrowDown, Bell, Search, ShoppingCart } from '@element-plus/icons-vue'
+import request, { clearAccount, getAccount, setAccount } from '@/utils/request'
+import { cartCount, noticeUnread, refreshCartCount, refreshNoticeUnread } from '@/utils/store'
+import { projectName } from '../../config/config.default.js'
 
+const route = useRoute()
+const router = useRouter()
+const year = new Date().getFullYear()
+const account = ref(getAccount())
+const keyword = ref('')
 
-<style scoped lang="scss">
-/*定义前台头部 背景 主题色*/
-$front-back-color:#ffe618;
-
-/*定义前台头部 字体 主题色*/
-$front-font-color: #151111;
-
-.side-bar-item{
-  cursor: pointer;
-  color:#666;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.2s ease,color 0.2s ease;
-}
-.side-bar-item:hover,
-.side-bar-item.is-active{
-  background-color:#ffe618;
-  color:#151111;
+function doSearch() {
+  router.push({ path: '/front/goods', query: keyword.value ? { keyword: keyword.value } : {} })
 }
 
-.side-bar-item .el-icon{
-  color:#777;
+function onCommand(command) {
+  if (command === 'logout') {
+    ElMessageBox.confirm('确定要退出登录吗？', '提示', { type: 'warning' })
+      .then(() => {
+        clearAccount()
+        ElMessage.success('已退出登录')
+        router.replace('/login')
+      })
+      .catch(() => {})
+    return
+  }
+  router.push(command)
 }
 
-.side-bar-item:hover .el-icon,
-.side-bar-item.is-active .el-icon{
-  color:#151111;
+async function loadUserInfo() {
+  try {
+    const res = await request.get('/web/userInfo')
+    if (String(res.code) === '200' && res.data) {
+      const next = {
+        ...account.value,
+        id: res.data.id,
+        username: res.data.username,
+        nickname: res.data.nickname,
+        avatarUrl: res.data.avatarUrl,
+        role: res.data.role || account.value.role,
+      }
+      setAccount(next)
+      account.value = next
+    }
+  } catch (e) {
+    // 401 已由拦截器统一处理
+  }
 }
 
-.el-button--primary{
-  background: #ffe618;
-  color: #151111;
-  border: none;
-}
+let timer = null
 
-.front-container{
+onMounted(() => {
+  loadUserInfo()
+  refreshCartCount()
+  refreshNoticeUnread()
+  timer = setInterval(() => {
+    refreshCartCount()
+    refreshNoticeUnread()
+  }, 30000)
+})
+
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer)
+})
+
+watch(
+  () => route.fullPath,
+  () => {
+    keyword.value = route.query.keyword ? String(route.query.keyword) : ''
+  },
+  { immediate: true },
+)
+</script>
+
+<style scoped>
+.front-layout {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: #f5f7fa;
 }
-.header-nav{
-  z-index: 1800;
+.app-header {
   position: sticky;
-  top:0;
-  height: 70px;
-  background-color: $front-back-color;
+  top: 0;
+  z-index: 100;
+  background: #fff;
+  box-shadow: 0 1px 8px rgba(15, 23, 42, 0.06);
+}
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  height: 64px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding:0 40px;
-  box-shadow: 0 2px 10px 0 rgba(0, 0,0,0.1);
-  overflow: visible;
-
-  .header-left-wrap{
-    display: flex;
-    align-items: center;
-    height: 100%;
-
-    .logo-wrap{
-      display: flex;
-      align-items: center;
-      margin-left: 20px;
-      margin-right: 60px;
-
-      .logo{
-        width: 30px;
-        height: 30px;
-        margin-right: 20px;
-        font-weight: bold;
-        
-        img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          filter: brightness(0.8) contrast(1.3);
-          
-        }
-      }
-      .login-content{
-        font-size: 22px;
-        font-weight: 500;
-        color:$front-font-color;
-      }
-    }
-    .header-navs{
-      margin-left: 80px;
-      height: 100%;
-
-      .el-menu{
-        background-color: $front-back-color !important;
-        border:none !important;
-        height: 70px !important;
-      }
-      .el-menu-item{
-        height: 70px !important;
-        line-height: 70px !important;
-        border:none !important;
-      }
-      .el-menu-item:hover{
-        color:$front-font-color !important;
-        background-color: transparent !important;
-      }
-      .el-menu-item.is-active{
-        color:$front-font-color !important;
-        background-color: transparent !important;
-        border:none !important;
-      }
-    }
-  }
-  .user-wrap{
-    display: flex;
-    align-items: center;
-    margin-right: 20px;
-    height: 100%;
-    .btn-login{
-      margin-top:0;
-      .user-avatar{
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        overflow: hidden;
-        border:1px solid $front-font-color;
-        padding:2px;
-        cursor: pointer;
-        outline:none !important;
-        img{
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          border-radius: 50%;
-        }
-      }
-      .dropdown-link{
-        display: flex;
-        align-items: center;
-        color:inherit;
-        text-decoration: none;
-        .el-icon{
-          margin-right: 8px;
-        }
-      }
-    }
-  }
+  gap: 24px;
+  padding: 0 16px;
 }
-.main-content{
-  flex:1;
-  background-color: #fff;
-  padding-bottom: 50px;
-}
-
-.front-footer{
-  padding: 16px 24px;
-  text-align: center;
-  background-color: #fff;
-  color: #666;
-  font-size: 12px;
-  border-top: 1px solid #eee;
-}
-.avatar-with-border {
-  width: 40px;
-  height: 40px;
-  border-radius: 50% !important;
-  border: 2px solid $front-font-color !important;
-  padding: 2px;
-  overflow: hidden;
-  //添加img标签样式
-  img{
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-    border-radius: 50%;
-  }
-}
-.brand-name{
-  font-weight: bold;
-  color:$front-font-color;
-  font-size: 22px;
-}
-.nav-link {
-  color: inherit;
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   text-decoration: none;
-  position: relative;
-
-  &.router-link-active {
-    color: #4084d9;
-
-    // 创建下划线效果
-    &::after {
-      content: '';
-      position: absolute;
-      bottom: -5px;
-      left: 0;
-      right: 0;
-      height: 2px;
-      background-color: #4084d9;
-    }
+  color: #4338ca;
+  font-weight: 700;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.logo-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(140deg, #6366f1, #22d3ee);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.nav {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.nav a {
+  color: #4b5563;
+  text-decoration: none;
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+}
+.nav a.router-link-active {
+  color: #4f46e5;
+  border-bottom-color: #4f46e5;
+}
+.search-box {
+  flex: 1;
+  max-width: 380px;
+  margin-left: auto;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.action-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  color: #6b7280;
+  text-decoration: none;
+}
+.action-item:hover {
+  color: #4f46e5;
+}
+.user-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #374151;
+}
+.nickname {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  box-sizing: border-box;
+}
+.app-footer {
+  padding: 18px 16px;
+  text-align: center;
+  font-size: 12px;
+  color: #9ca3af;
+  background: #fff;
+  border-top: 1px solid #eef0f3;
+}
+@media (max-width: 900px) {
+  .nav,
+  .nickname {
+    display: none;
+  }
+  .search-box {
+    max-width: none;
   }
 }
-
 </style>

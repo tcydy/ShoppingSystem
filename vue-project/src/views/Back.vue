@@ -1,447 +1,234 @@
-<script setup>
-
-import {useRoute, useRouter} from "vue-router";
-import {computed, ref} from "vue";
-import {ElMessage} from "element-plus";
-import {projectName} from "../../config/config.default.js";
-import {Lock,SwitchButton,House,Bell,ChatSquare,MessageBox,Goods,Location,ShoppingBag,UserFilled,User} from "@element-plus/icons-vue";
-
-//路由实例
-const router=useRouter();
-const route=useRoute();
-//用户信息
-const account=ref(
-    localStorage.getItem('account')?JSON.parse(localStorage.getItem('account')):{}
-)
-
-//侧边栏状态
-const isCollapse=ref(false);
-const sideWidth=computed(()=>isCollapse.value?64:200)
-const logoTextShow=computed(()=>!isCollapse.value)
-
-//当前激活的菜单项
-const activeMenu=computed(()=>route.path)
-
-//主题设置
-const themeStatus=ref(parseInt(localStorage.getItem('theme')||'0'))
-const themes=ref(['theme1','theme2','theme3','theme4','theme5','theme6','theme7','theme8'])
-
-//抽屉状态
-const drawer=ref(false)
-
-//打开主题设置抽屉
-const openThemeDrawer=()=>{
-  drawer.value=true
-}
-
-//切换主题
-const changeTheme=(index)=>{
-  localStorage.setItem('theme',index.toString())
-  themeStatus.value=index
-}
-
-//退出登录
-const logout=()=>{
-  localStorage.removeItem('account')
-  ElMessage.success('退出成功')
-  router.push('/login')
-}
-
-
-//刷新用户信息
-const handleUpdateAccount=(updatedAccount)=>
-{
-  //更新组件中的用户信息
-  account.value=updatedAccount
-  localStorage.setItem('account',JSON.stringify(updatedAccount))
-  ElMessage.success('头像上传成功')
-}
-
-//刷新用户信息失败
-const handleUpdateAccountFail=()=>{
-  ElMessage.error('头像上传失败')
-}
-
-</script>
 <template>
-  <div class="admin-layout" :class="themes[themeStatus]">
-    <!-- 顶部区域 -->
-    <header class="admin-header">
-      <div class="header-left">
-        <div class="logo-container" :style="{width: sideWidth + 'px'}" @click="openThemeDrawer">
-          <img src="../../config/Logo.svg" alt="Logo" class="logo-image"/>
-          <h1 class="logo-text">{{ projectName }}</h1>
+  <div class="admin-layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">管</span>
+        <div class="brand-text">
+          <b>{{ projectName }}</b>
+          <span>管理后台</span>
         </div>
       </div>
-      <div class="header-right">
-        <el-dropdown>
-          <div class="user-info">
-            <div class="user-avatar">
-              <AppImage :src="account.avatarUrl"/>
-            </div>
-            <span class="user-name">{{ account.nickname }}</span>
-          </div>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <!-- 个人信息页面 -->
-              <el-dropdown-item v-if="account.role==='ROLE_ADMIN'">
-                <router-link to="/back/Person" class="dropdown-link">
-                  <el-icon><User/></el-icon>
-                  <span>个人信息</span>
-                </router-link>
-              </el-dropdown-item>
-              <!-- 个人信息页面 -->
-              <el-dropdown-item>
-                <router-link to="/back/Password" class="dropdown-link">
-                  <el-icon><Lock/></el-icon>
-                  <span>修改密码</span>
-                </router-link>
-              </el-dropdown-item>
-              <el-dropdown-item>
-                <div @click="logout" class="dropdown-link">
-                  <el-icon><SwitchButton/></el-icon>
-                  <span>退出登录</span>
-                </div>
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+
+      <el-menu :default-active="route.path" router class="menu">
+        <el-menu-item index="/admin/home">
+          <el-icon><DataLine /></el-icon><span>数据看板</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/orders">
+          <el-icon><List /></el-icon><span>订单管理</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/goods">
+          <el-icon><Goods /></el-icon><span>商品管理</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/user">
+          <el-icon><User /></el-icon><span>用户管理</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/seller">
+          <el-icon><Shop /></el-icon><span>商家管理</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/admin">
+          <el-icon><Avatar /></el-icon><span>管理员管理</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/coupon">
+          <el-icon><Ticket /></el-icon><span>优惠券模板</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/userCoupon">
+          <el-icon><Discount /></el-icon><span>用户优惠券</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/type">
+          <el-icon><Menu /></el-icon><span>分类管理</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/banner">
+          <el-icon><Picture /></el-icon><span>轮播管理</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/notice">
+          <el-icon><Bell /></el-icon><span>公告管理</span>
+        </el-menu-item>
+        <el-menu-item index="/admin/orderLog">
+          <el-icon><Document /></el-icon><span>操作日志</span>
+        </el-menu-item>
+      </el-menu>
+
+      <div class="sidebar-footer">
+        <router-link to="/front/home" class="to-mall">返回商城首页</router-link>
       </div>
-    </header>
+    </aside>
 
-    <!-- 内容区域 -->
-    <div class="admin-container">
-      <!-- 左侧菜单区域 -->
-      <aside class="admin-sidebar" :style="{width: sideWidth + 'px'}">
-        <el-menu
-          :default-active="activeMenu"
-          :collapse="isCollapse"
-          router
-          :collapse-transition="false"
-        >
-          <!-- 后台菜单 -->
-          <el-menu-item index="/back/home">
-            <el-icon><House/></el-icon>
-            <template #title>后台首页</template>
-          </el-menu-item>
-
-          <el-menu-item index="/back/notice">
-            <el-icon><Bell /></el-icon>
-            <template #title>公告管理</template>
-          </el-menu-item>
-
-          <el-menu-item index="/back/banner">
-            <el-icon><ChatSquare /></el-icon>
-            <template #title>轮播图管理</template>
-          </el-menu-item>
-
-          <el-menu-item index="/back/type">
-            <el-icon><MessageBox /></el-icon>
-            <template #title>标签类别管理</template>
-          </el-menu-item>
-
-          <el-menu-item index="/back/goods">
-            <el-icon><Goods/></el-icon>
-            <template #title>闲置物品管理</template>
-          </el-menu-item>
-
-          <el-menu-item index="/back/address">
-            <el-icon><Location /></el-icon>
-            <template #title>收货地址管理</template>
-          </el-menu-item>
-
-          <el-menu-item index="/back/orders">
-            <el-icon><ShoppingBag/></el-icon>
-            <template #title>订单管理</template>
-          </el-menu-item>
-
-          <el-sub-menu index="" v-if="account.role==='ROLE_ADMIN'">
-            <template #title>
-              <el-icon><UserFilled/></el-icon>
-              <span>系统角色管理</span>
+    <div class="main-area">
+      <header class="topbar">
+        <div class="page-title">{{ route.meta.title }}</div>
+        <div class="top-actions">
+          <el-dropdown trigger="click" @command="onCommand">
+            <div class="user-entry">
+              <AppAvatar :src="account?.avatarUrl" :size="28" />
+              <span class="nickname">{{ account?.nickname || account?.username }}</span>
+              <el-icon><ArrowDown /></el-icon>
+            </div>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="/admin/person">个人中心</el-dropdown-item>
+                <el-dropdown-item command="/admin/password">修改密码</el-dropdown-item>
+                <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
+              </el-dropdown-menu>
             </template>
-            <!-- 系统角色菜单 -->
-            <el-menu-item index="/back/admin">
-              <el-icon><User/></el-icon>
-              <template #title>管理员管理</template>
-            </el-menu-item>
-            <el-menu-item index="/back/user">
-              <el-icon><User/></el-icon>
-              <template #title>用户管理</template>
-            </el-menu-item>
-          </el-sub-menu>
-        </el-menu>
-      </aside>
-      <!-- 主要内容区域 -->
-      <main class="admin-content">
-        <router-view @update-account="handleUpdateAccount" @update-account-fail="handleUpdateAccountFail"></router-view>
+          </el-dropdown>
+        </div>
+      </header>
+
+      <main class="content">
+        <router-view />
       </main>
     </div>
-
-    <!-- 主题设置抽屉 -->
-    <el-drawer v-model="drawer" title="系统设置" direction="rtl" size="300px">
-      <div class="drawer-content">
-        <div class="drawer-section">
-          <h3>侧边栏设置</h3>
-          <div class="drawer-option">
-            <span>折叠侧边栏</span>
-            <el-switch v-model="isCollapse" active-color="var(--font-color-primary)" inactive-color="#dcdfe6"/>
-          </div>
-        </div>
-
-        <el-divider/>
-
-        <div class="drawer-section">
-          <h3>主题设置</h3>
-          <div class="theme-options">
-            <div
-              v-for="(theme, index) in themes"
-              :key="index"
-              class="theme-option"
-              :class="[theme, {active: themeStatus === index}]"
-              @click="changeTheme(index)"
-            >
-              <div class="theme-color"></div>
-              <div class="theme-check" v-if="themeStatus === index">√</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </el-drawer>
   </div>
 </template>
 
-<style lang="scss" scoped>
-.admin-layout {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
+<script setup>
+import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessageBox } from 'element-plus'
+import {
+  ArrowDown,
+  Avatar,
+  Bell,
+  DataLine,
+  Discount,
+  Document,
+  Goods,
+  List,
+  Menu,
+  Picture,
+  Shop,
+  Ticket,
+  User,
+} from '@element-plus/icons-vue'
+import { clearAccount, getAccount } from '@/utils/request'
+import { projectName } from '../../config/config.default.js'
 
-.admin-header {
-  height: 60px;
-  background-color: var(--font-color-primary);
-  color: #ffffff;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-  z-index: 1000;
+const route = useRoute()
+const router = useRouter()
+const account = ref(getAccount())
 
-  .header-left {
-    display: flex;
-    align-items: center;
-    padding: 0 10px;
-
-    .logo-container {
-      height: 60px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      .logo-image {
-        width: 30px;
-        height: 30px;
-        margin-right: 10px;
-      }
-
-      .logo-text {
-        font-size: 18px;
-        font-weight: 600;
-        color: #fff;
-        margin: 0;
-        white-space: nowrap;
-      }
-    }
+function onCommand(command) {
+  if (command === 'logout') {
+    ElMessageBox.confirm('确定要退出登录吗？', '提示', { type: 'warning' })
+      .then(() => {
+        clearAccount()
+        router.replace('/admin/login')
+      })
+      .catch(() => {})
+    return
   }
-
-  .header-right {
-    display: flex;
-    align-items: center;
-    margin-right: 20px;
-
-    .user-info {
-      display: flex;
-      align-items: center;
-      cursor: pointer;
-      padding: 5px 10px;
-      border-radius: 4px;
-
-      &:hover {
-        background-color: rgba(255, 255, 255, 0.1);
-      }
-
-      .user-avatar {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        overflow: hidden;
-        margin-right: 8px;
-        background-color: #fff;
-
-        img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          outline: none !important;
-        }
-      }
-      .user-name {
-        font-size: 14px;
-        color: #fff;
-      }
-    }
-  }
+  router.push(command)
 }
-
-.admin-container {
-  display: flex;
-  flex: 1;
-  gap: 10px;
-  padding: 10px;
-  background-color: #f9f9f9;
-}
-
-.admin-sidebar {
-  min-height: calc(100vh - 80px);
-  background-color: #fff;
-  box-shadow: 2px 0 8px 0 rgba(29, 35, 41, 0.05);
-}
-
-.admin-content {
-  flex: 1;
-  overflow: auto;
-  background-color: #fff;
-  border-radius: 5px;
-}
-
-.dropdown-link {
-  display: flex;
-  align-items: center;
-  color: inherit;
-  text-decoration: none;
-
-  .el-icon {
-    margin-right: 8px;
-  }
-}
-
-.drawer-content {
-  padding: 20px;
-
-  .drawer-section {
-    margin-bottom: 20px;
-
-    h3 {
-      margin-top: 0;
-      margin-bottom: 20px;
-      font-size: 16px;
-      color: #333;
-    }
-    .drawer-option {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 15px;
-
-      span {
-        font-size: 14px;
-        color: #606266;
-      }
-    }
-  }
-
-  .theme-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 15px;
-
-    .theme-option {
-      position: relative;
-      width: 60px;
-      height: 60px;
-      border-radius: 4px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 2px solid transparent;
-
-      &.active {
-        border-color: #333;
-      }
-
-      .theme-color {
-        width: 40px;
-        height: 40px;
-        border-radius: 4px;
-        background-color: var(--font-color-primary);
-      }
-
-      .theme-check {
-        position: absolute;
-        bottom: 5px;
-        right: 5px;
-        width: 16px;
-        height: 16px;
-        background-color: #fff;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 12px;
-        color: var(--font-color-primary);
-        font-weight: bold;
-      }
-    }
-  }
-}
-</style>
+</script>
 
 <style scoped>
-/*menu菜单 整体样式*/
-.el-menu{
-  background-color: white !important;
-  border:none !important;
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f5f7fa;
 }
-
-/*menu菜单 鼠标指针放到具体的某一项上时候的样式*/
-.el-menu-item:hover {
-  color: var(--font-color-primary) !important;
-  background-color: var(--back-color-primary) !important;
+.sidebar {
+  width: 210px;
+  flex-shrink: 0;
+  background: #111827;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
 }
-
-/*menu菜单 当前被选择项的样式*/
-.el-menu-item.is-active{
-  background-color: var(--back-color-primary) !important;
-  color:var(--font-color-primary)!important;
-  border-right-style: solid !important;
-  border-right-width: 3px !important;
-  border-right-color: var(--font-color-primary)!important;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px;
 }
-
-/*使用vue3的深度选择器语法*/
-
-/*menu菜单 标题 展开时候的样式*/
-:deep(.el-sub-menu.el-sub-menu__title){
-  background-color:white !important;
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(140deg, #6366f1, #22d3ee);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
 }
-
-/*menu菜单 标题 鼠标放到展开时候的样式*/
-:deep(.el-sub-menu.el-sub-menu__title:hover){
-  color:var(--font-color-primary)!important;
-  background-color: var(--back-color-primary)!important;
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  color: #f9fafb;
+  font-size: 13px;
 }
-
-/*menu菜单 标题 被展开的时候，这个展开标题的样式*/
-:deep(.el-sub-menu.is-opened.el-sub-menu__title){
-  color:var(--font-color-primary)!important;
+.brand-text span {
+  color: #9ca3af;
+  font-size: 11px;
 }
-
-/*去除下拉框的鼠标悬浮边框效果*/
-:deep(.el-dropdown *){
-  outline:none !important;
+.menu {
+  border-right: none;
+  background: transparent;
+  flex: 1;
 }
-
+.menu :deep(.el-menu-item) {
+  color: #cbd5e1;
+  height: 44px;
+}
+.menu :deep(.el-menu-item:hover) {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+.menu :deep(.el-menu-item.is-active) {
+  background: #4f46e5;
+  color: #fff;
+}
+.sidebar-footer {
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.to-mall {
+  font-size: 12px;
+  color: #9ca3af;
+  text-decoration: none;
+}
+.to-mall:hover {
+  color: #fff;
+}
+.main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  height: 58px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
+}
+.page-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+.top-actions {
+  margin-left: auto;
+}
+.user-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #374151;
+}
+.nickname {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.content {
+  flex: 1;
+  padding: 18px 22px 32px;
+}
 </style>
