@@ -273,9 +273,12 @@ router.beforeEach((to, from, next) => {
   const account = accountstr ? JSON.parse(accountstr) : null
   if (to.path === '/') {
     if (account && account.role) {
-      if (account.role === 'ROLE_ADMIN') {
+      if (account.role === 'ROLE_ADMIN' || account.role === 2) {
         next('/back/home')
-      } else {
+      } else if (account.role === 'ROLE_SELLER' || account.role === 1) {
+        next('/back/home')
+      }
+       else {
         next('/front/home')
       }
     }
