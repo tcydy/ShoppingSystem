@@ -2,7 +2,6 @@
 import { onMounted, ref } from 'vue'
 import { ArrowRight, Bell, Menu } from '@element-plus/icons-vue'
 import request from '@/utils/request'
-import { resolveImageUrl } from '@/utils/image'
 import { formatMoney } from '@/utils/dict'
 import AppImage from '@/components/AppImage.vue'
 
