@@ -4,6 +4,7 @@ import { ArrowRight, Bell, Menu } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { resolveImageUrl } from '@/utils/image'
 import { formatMoney } from '@/utils/dict'
+import AppImage from '@/components/AppImage.vue'
 
 const banners = ref([])
 const notices = ref([])
@@ -14,7 +15,10 @@ const loadingHot = ref(false)
 
 async function loadBanner() {
   const res = await request.get('/banner')
-  if (String(res.code) === '200') banners.value = res.data || []
+  if (String(res.code) === '200') {
+    banners.value = res.data || [];
+    console.log(banners.value);
+  } 
 }
 
 async function loadNotice() {
@@ -70,8 +74,9 @@ onMounted(() => {
     <section class="hero">
       <div class="hero-banner">
         <el-carousel v-if="banners.length" height="300px" :interval="4000" arrow="hover">
-          <el-carousel-item v-for="item in banners" :key="item.id">
-            <img class="banner-img" :src="resolveImageUrl(item.img)" :alt="item.name" />
+          <el-carousel-item class="banner-wrap" v-for="item in banners" :key="item.id">
+            <AppImage class="banner-img" :src="item.img"  />
+            <div class="banner-caption">{{ item.name }}</div>
           </el-carousel-item>
         </el-carousel>
         <div v-else class="banner-placeholder">暂无轮播图</div>
@@ -190,11 +195,23 @@ onMounted(() => {
   overflow: hidden;
   background: #fff;
 }
+
 .banner-img {
   width: 100%;
   height: 300px;
   object-fit: cover;
   display: block;
+}
+.banner-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 30px;
+  background: linear-gradient(transparent, rgba(0,0,0,0.6));
+  color: #fff;
+  text-align: center;
+  font-size: medium;
 }
 .banner-placeholder {
   height: 300px;
