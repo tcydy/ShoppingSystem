@@ -16,7 +16,7 @@
         <h2>账号登录</h2>
         <p class="sub">请选择身份后登录</p>
 
-        <el-radio-group v-model="form.role" :disabled="!!fixedRole" class="role-group">
+        <el-radio-group v-model="form.role"  class="role-group">
           <el-radio-button v-for="item in roleOptions" :key="item.value" :value="item.value">
             {{ item.label }}
           </el-radio-button>
@@ -40,9 +40,6 @@
 
         <div class="auth-links">
           <router-link :to="{ path: '/register', query: { role: form.role } }">没有账号？去注册</router-link>
-          <router-link v-if="form.role !== 'ROLE_USER'" to="/login">切换买家登录</router-link>
-          <router-link v-if="form.role !== 'ROLE_SELLER'" to="/seller/login">商家入口</router-link>
-          <router-link v-if="form.role !== 'ROLE_ADMIN'" to="/admin/login">管理员入口</router-link>
         </div>
       </div>
     </div>
