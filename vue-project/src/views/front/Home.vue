@@ -1,3 +1,69 @@
+<script setup>
+import { onMounted, ref } from 'vue'
+import { ArrowRight, Bell, Menu } from '@element-plus/icons-vue'
+import request from '@/utils/request'
+import { resolveImageUrl } from '@/utils/image'
+import { formatMoney } from '@/utils/dict'
+
+const banners = ref([])
+const notices = ref([])
+const types = ref([])
+const hotTypes = ref([])
+const hotGoods = ref([])
+const loadingHot = ref(false)
+
+async function loadBanner() {
+  const res = await request.get('/banner')
+  if (String(res.code) === '200') banners.value = res.data || []
+}
+
+async function loadNotice() {
+  const res = await request.get('/notice')
+  if (String(res.code) === '200') notices.value = (res.data || []).slice(0, 5)
+}
+
+async function loadTypes() {
+  const res = await request.get('/type')
+  if (String(res.code) === '200') {
+    types.value = (res.data || []).filter((item) => item.status !== false)
+  }
+}
+
+async function loadHotTypes() {
+  const res = await request.get('/type/hot')
+  if (String(res.code) !== '200') return
+  // 后端楼层里可能混入已下架商品，前端兜底过滤
+  hotTypes.value = (res.data || [])
+    .map((item) => ({
+      ...item,
+      goodsList: (item.goodsList || []).filter((g) => Number(g.status) === 0),
+    }))
+    .filter((item) => item.goodsList.length)
+}
+
+async function loadHotGoods() {
+  loadingHot.value = true
+  try {
+    const res = await request.get('/goods/hot')
+    if (String(res.code) === '200') {
+      // listHot 未过滤上下架状态，这里必须只保留上架商品
+      hotGoods.value = (res.data || []).filter((item) => Number(item.status) === 0)
+    }
+  } finally {
+    loadingHot.value = false
+  }
+}
+
+onMounted(() => {
+  loadBanner()
+  loadNotice()
+  loadTypes()
+  loadHotTypes()
+  loadHotGoods()
+})
+</script>
+
+
 <template>
   <div class="home-page">
     <!-- 轮播 + 公告 -->
@@ -106,71 +172,6 @@
     </section>
   </div>
 </template>
-
-<script setup>
-import { onMounted, ref } from 'vue'
-import { ArrowRight, Bell, Menu } from '@element-plus/icons-vue'
-import request from '@/utils/request'
-import { resolveImageUrl } from '@/utils/image'
-import { formatMoney } from '@/utils/dict'
-
-const banners = ref([])
-const notices = ref([])
-const types = ref([])
-const hotTypes = ref([])
-const hotGoods = ref([])
-const loadingHot = ref(false)
-
-async function loadBanner() {
-  const res = await request.get('/banner')
-  if (String(res.code) === '200') banners.value = res.data || []
-}
-
-async function loadNotice() {
-  const res = await request.get('/notice')
-  if (String(res.code) === '200') notices.value = (res.data || []).slice(0, 5)
-}
-
-async function loadTypes() {
-  const res = await request.get('/type')
-  if (String(res.code) === '200') {
-    types.value = (res.data || []).filter((item) => item.status !== false)
-  }
-}
-
-async function loadHotTypes() {
-  const res = await request.get('/type/hot')
-  if (String(res.code) !== '200') return
-  // 后端楼层里可能混入已下架商品，前端兜底过滤
-  hotTypes.value = (res.data || [])
-    .map((item) => ({
-      ...item,
-      goodsList: (item.goodsList || []).filter((g) => Number(g.status) === 0),
-    }))
-    .filter((item) => item.goodsList.length)
-}
-
-async function loadHotGoods() {
-  loadingHot.value = true
-  try {
-    const res = await request.get('/goods/hot')
-    if (String(res.code) === '200') {
-      // listHot 未过滤上下架状态，这里必须只保留上架商品
-      hotGoods.value = (res.data || []).filter((item) => Number(item.status) === 0)
-    }
-  } finally {
-    loadingHot.value = false
-  }
-}
-
-onMounted(() => {
-  loadBanner()
-  loadNotice()
-  loadTypes()
-  loadHotTypes()
-  loadHotGoods()
-})
-</script>
 
 <style scoped>
 .home-page {
