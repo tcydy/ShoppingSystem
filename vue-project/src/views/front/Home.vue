@@ -15,9 +15,9 @@ const loadingHot = ref(false)
 async function loadBanner() {
   const res = await request.get('/banner')
   if (String(res.code) === '200') {
-    banners.value = res.data || [];
-    console.log(banners.value);
-  } 
+    banners.value = res.data || []
+    console.log(banners.value)
+  }
 }
 
 async function loadNotice() {
@@ -66,16 +66,25 @@ onMounted(() => {
 })
 </script>
 
-
 <template>
   <div class="home-page">
     <!-- 轮播 + 公告 -->
     <section class="hero">
       <div class="hero-banner">
-        <el-carousel v-if="banners.length" height="300px" :interval="4000" arrow="hover">
-          <el-carousel-item class="banner-wrap" v-for="item in banners" :key="item.id">
-            <AppImage class="banner-img" :src="item.img"  />
-            <div class="banner-caption">{{ item.name }}</div>
+        <el-carousel
+          v-if="banners.length"
+          class="banner-carousel"
+          height="360px"
+          :interval="4000"
+          arrow="hover"
+        >
+          <el-carousel-item v-for="item in banners" :key="item.id">
+            <div class="banner-slide">
+              <AppImage class="banner-img" :src="item.img" />
+              <div class="banner-mask">
+                <div class="banner-caption">{{ item.name }}</div>
+              </div>
+            </div>
           </el-carousel-item>
         </el-carousel>
         <div v-else class="banner-placeholder">暂无轮播图</div>
@@ -183,35 +192,104 @@ onMounted(() => {
   flex-direction: column;
   gap: 22px;
 }
+
 .hero {
   display: flex;
   gap: 16px;
+  align-items: flex-start; /* 防止右侧高度把轮播卡片拉高产生底部空白 */
 }
+
 .hero-banner {
   flex: 1;
   min-width: 0;
+  height: 360px; /* 与 el-carousel 高度保持一致，卡片贴合图片高度 */
   border-radius: 12px;
   overflow: hidden;
-  background: #fff;
+  background: #e5e7eb; /* 加载占位底色，避免白块突兀 */
 }
 
-.banner-img {
+.banner-slide {
+  position: relative;
   width: 100%;
-  height: 300px;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 兼容 AppImage 根节点是 img 或 div 包装层，避免图片拉伸 */
+.banner-img,
+.banner-img :deep(img) {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+  object-position: center;
   display: block;
 }
-.banner-caption {
+
+/* 底部通栏渐变遮罩，贴合底部不留绿边，同时给指示器留出空间 */
+.banner-mask {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 30px;
-  background: linear-gradient(transparent, rgba(0,0,0,0.6));
-  color: #fff;
+  padding: 36px 24px 34px;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.72) 0%,
+    rgba(0, 0, 0, 0.38) 55%,
+    transparent 100%
+  );
   text-align: center;
-  font-size: medium;
+  pointer-events: none;
 }
+
+.banner-caption {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+:deep(.el-carousel__item) {
+  height: 100%;
+}
+
+/* 指示器：上移到遮罩内，加半透明胶囊底 */
+:deep(.el-carousel__indicators) {
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(4px);
+}
+
+:deep(.el-carousel__indicator) {
+  padding: 0;
+}
+
+/* 未激活：半透明白色短条 */
+:deep(.el-carousel__indicator .el-carousel__button) {
+  width: 14px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.55);
+  opacity: 1;
+  transition: all 0.25s ease;
+}
+
+/* 激活态：实心白 + 加长 */
+:deep(.el-carousel__indicator.is-active .el-carousel__button) {
+  width: 24px;
+  background-color: #fff;
+  opacity: 1;
+}
+
 .banner-placeholder {
   height: 300px;
   display: flex;
@@ -220,20 +298,28 @@ onMounted(() => {
   color: #9ca3af;
   background: #fff;
 }
+
 .hero-side {
   width: 300px;
+  height: 360px; /* 与左侧轮播齐平 */
   display: flex;
   flex-direction: column;
   gap: 16px;
+  flex-shrink: 0;
 }
+
 .side-card {
   background: #fff;
   border-radius: 12px;
   padding: 14px 16px;
 }
+
 .notice-card {
   flex: 1;
+  min-height: 0;
+  overflow: hidden; /* 防止公告过多撑破 300px */
 }
+
 .side-title {
   display: flex;
   align-items: center;
@@ -243,6 +329,7 @@ onMounted(() => {
   color: #111827;
   margin-bottom: 10px;
 }
+
 .side-title .more {
   margin-left: auto;
   font-size: 12px;
@@ -250,6 +337,7 @@ onMounted(() => {
   color: #9ca3af;
   text-decoration: none;
 }
+
 .notice-list {
   list-style: none;
   margin: 0;
@@ -257,6 +345,7 @@ onMounted(() => {
   font-size: 13px;
   color: #4b5563;
 }
+
 .notice-list li {
   display: flex;
   align-items: center;
@@ -264,11 +353,13 @@ onMounted(() => {
   padding: 5px 0;
   overflow: hidden;
 }
+
 .notice-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .dot {
   width: 5px;
   height: 5px;
@@ -276,14 +367,17 @@ onMounted(() => {
   background: #a5b4fc;
   flex-shrink: 0;
 }
+
 .empty {
   color: #9ca3af;
 }
+
 .type-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
+
 .type-item {
   display: flex;
   flex-direction: column;
@@ -296,36 +390,43 @@ onMounted(() => {
   text-decoration: none;
   background: #f8fafc;
 }
+
 .type-item:hover {
   background: #eef2ff;
   color: #4f46e5;
 }
+
 .type-icon {
   width: 26px;
   height: 26px;
   object-fit: cover;
   border-radius: 6px;
 }
+
 .floor {
   background: #fff;
   border-radius: 12px;
   padding: 18px 20px 20px;
 }
+
 .floor-head {
   display: flex;
   align-items: baseline;
   gap: 10px;
   margin-bottom: 14px;
 }
+
 .floor-head h3 {
   margin: 0;
   font-size: 17px;
   color: #111827;
 }
+
 .floor-info {
   font-size: 12px;
   color: #9ca3af;
 }
+
 .floor-head .more {
   margin-left: auto;
   font-size: 13px;
@@ -335,17 +436,20 @@ onMounted(() => {
   align-items: center;
   gap: 2px;
 }
+
 .goods-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 14px;
 }
+
 .goods-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 14px;
   min-height: 60px;
 }
+
 .goods-card {
   display: flex;
   flex-direction: column;
@@ -357,11 +461,13 @@ onMounted(() => {
   transition: all 0.2s;
   background: #fff;
 }
+
 .goods-card:hover {
   border-color: #c7d2fe;
   box-shadow: 0 6px 18px rgba(79, 70, 229, 0.12);
   transform: translateY(-2px);
 }
+
 .goods-img {
   width: 100%;
   height: 150px;
@@ -369,12 +475,15 @@ onMounted(() => {
   display: block;
   background: #f2f3f5;
 }
+
 .grid-card .goods-img {
   height: 130px;
 }
+
 .goods-body {
   padding: 10px 10px 12px;
 }
+
 .goods-name {
   margin: 0 0 6px;
   font-size: 13px;
@@ -386,33 +495,42 @@ onMounted(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+
 .goods-meta {
   margin: 0 0 6px;
   font-size: 12px;
   color: #9ca3af;
 }
+
 .goods-price {
   margin: 0;
   display: flex;
   align-items: baseline;
   gap: 6px;
 }
+
 .price {
   color: #ef4444;
   font-size: 15px;
   font-weight: 600;
 }
+
 .re-price {
   color: #9ca3af;
   font-size: 12px;
   text-decoration: line-through;
 }
+
 @media (max-width: 1000px) {
   .hero {
     flex-direction: column;
   }
   .hero-side {
     width: 100%;
+    height: auto; /* 小屏堆叠时取消固定高度 */
+  }
+  .notice-card {
+    overflow: visible;
   }
   .goods-grid {
     grid-template-columns: repeat(3, 1fr);
