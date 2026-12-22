@@ -33,7 +33,7 @@
         ) g
         INNER JOIN `type` t ON g.type_id = t.id
         WHERE t.status = true
-          AND g.rn <= 3
+          AND g.rn <= 4
         ORDER BY t.id, g.page_view DESC
         LIMIT 4
         ]]>
