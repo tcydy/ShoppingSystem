@@ -12,12 +12,15 @@ import com.example.fusionsystem.enity.Coupon;
 import com.example.fusionsystem.enity.Goods;
 import com.example.fusionsystem.enity.OrderLog;
 import com.example.fusionsystem.enity.Orders;
+import com.example.fusionsystem.enity.Seller;
+import com.example.fusionsystem.enity.User;
 import com.example.fusionsystem.enity.UserCoupon;
 import com.example.fusionsystem.service.IAddressService;
 import com.example.fusionsystem.service.ICouponService;
 import com.example.fusionsystem.service.IGoodsService;
 import com.example.fusionsystem.service.IOrderLogService;
 import com.example.fusionsystem.service.IOrdersService;
+import com.example.fusionsystem.service.ISellerService;
 import com.example.fusionsystem.service.IUserCouponService;
 import com.example.fusionsystem.service.IUserNoticeService;
 import com.example.fusionsystem.service.IUserService;
@@ -72,6 +75,12 @@ public class OrdersController {
 
     @Resource
     private IOrderLogService orderLogService;
+    
+    @Resource
+    private ISellerService sellerService;
+
+    @Resource
+    private IUserService UserService;
 
     @Resource
     private OrderCommandFactory orderCommandFactory;
@@ -285,7 +294,16 @@ public class OrdersController {
 
     @GetMapping("/{id}")
     public Result findOne(@PathVariable Integer id) {
-        return Result.success(ordersService.getById(id));
+        Orders orders = ordersService.getById(id);
+
+        Seller seller = sellerService.getById(orders.getSellerId());
+        orders.setSellerNickname(seller.getNickname());
+        orders.setSellerAvatarUrl(seller.getAvatarUrl());
+
+        User user = userService.getById(orders.getUserId());
+        orders.setUserNickname(user.getNickname());
+        orders.setUserAvatarUrl(user.getAvatarUrl());
+        return Result.success(orders);
     }
 
     @GetMapping
