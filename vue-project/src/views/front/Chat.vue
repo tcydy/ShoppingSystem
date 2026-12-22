@@ -8,9 +8,9 @@
       <div class="contact-list">
         <div
           v-for="item in contacts"
-          :key="item.id"
+          :key="`${item.role}:${item.id}`"
           class="contact-item"
-          :class="{ active: current && current.id === item.id }"
+          :class="{ active: current && current.id === item.id && current.role === item.role }"
           @click="selectContact(item)"
         >
           <AppAvatar :src="item.avatarUrl" :size="40" />
@@ -39,9 +39,12 @@
             v-for="msg in messages"
             :key="msg.id || msg.tempId"
             class="message-row"
-            :class="{ mine: msg.fromUserId === myId }"
+            :class="{ mine: msg.fromUserId === myId && Number(msg.fromUserRole) === myRole }"
           >
-            <AppAvatar :src="msg.fromUserId === myId ? myAvatar : current.avatarUrl" :size="34" />
+            <AppAvatar
+              :src="msg.fromUserId === myId && Number(msg.fromUserRole) === myRole ? myAvatar : current.avatarUrl"
+              :size="34"
+            />
             <div class="bubble-wrap">
               <div class="bubble">{{ msg.text }}</div>
               <span class="time">{{ msg.time || '' }}</span>
@@ -101,6 +104,11 @@ const account = getAccount()
 const myId = account?.id
 const myAvatar = account?.avatarUrl
 const isSeller = account?.role === 'ROLE_SELLER'
+// 0-买家 1-商家 2-管理员，与后端 chat.from_user_role / to_user_role 一致。
+// userId 在三张账号表里各自自增，必须配合 role 才能定位一个人。
+const myRole = isSeller ? 1 : 0
+// 买家的对话对象是商家(1)，商家的对话对象是买家(0)
+const peerRole = isSeller ? 0 : 1
 
 const contacts = ref([])
 const current = ref(null)
@@ -145,19 +153,29 @@ function readCachedContacts() {
   }
 }
 
+function contactKey(item) {
+  return `${Number(item.role ?? peerRole)}:${Number(item.id)}`
+}
+
 function cacheContact(item) {
   if (!item?.id) return
-  const list = readCachedContacts().filter((it) => Number(it.id) !== Number(item.id))
-  list.unshift({ id: item.id, nickname: item.nickname, avatarUrl: item.avatarUrl })
+  const key = contactKey(item)
+  const list = readCachedContacts().filter((it) => contactKey(it) !== key)
+  list.unshift({
+    id: item.id,
+    role: Number(item.role ?? peerRole),
+    nickname: item.nickname,
+    avatarUrl: item.avatarUrl,
+  })
   localStorage.setItem(contactCacheKey, JSON.stringify(list.slice(0, 50)))
 }
 
 async function loadContacts() {
   const res = await request.get('/chat/user')
   const remote = String(res.code) === '200' ? res.data || [] : []
-  const remoteIds = new Set(remote.map((item) => Number(item.id)))
+  const remoteKeys = new Set(remote.map((item) => contactKey(item)))
   const cached = readCachedContacts()
-    .filter((item) => !remoteIds.has(Number(item.id)))
+    .filter((item) => !remoteKeys.has(contactKey(item)))
     .map((item) => ({ ...item, count: 0, online: false }))
   contacts.value = [...remote, ...cached]
 }
@@ -173,12 +191,13 @@ async function openPicker() {
 
 async function startChat(item) {
   picker.value = false
-  if (Number(item.id) === Number(myId)) {
-    ElMessage.warning('该账号 ID 与当前登录账号 ID 相同，聊天按用户 ID 识别，无法建立独立会话')
+  if (Number(item.id) === Number(myId) && Number(item.role ?? peerRole) === myRole) {
+    ElMessage.warning('不能和自己聊天')
     return
   }
   current.value = {
     id: item.id,
+    role: Number(item.role ?? peerRole),
     nickname: item.nickname,
     avatarUrl: item.avatarUrl,
     count: 0,
@@ -191,13 +210,14 @@ async function startChat(item) {
 async function loadMessages() {
   if (!current.value) return
   loadingMessages.value = true
+  const peer = { toUserId: current.value.id, toRole: Number(current.value.role ?? peerRole) }
   try {
     // 打开会话即把对方发来的消息标记为已读
     await request.get('/chat/clear', {
-      params: { fromUserId: myId, toUserId: current.value.id },
+      params: { fromUserId: myId, fromRole: myRole, ...peer },
     })
     const res = await request.get('/chat/messagehistory', {
-      params: { fromUserId: myId, toUserId: current.value.id },
+      params: { fromUserId: myId, fromRole: myRole, ...peer },
     })
     if (String(res.code) === '200') messages.value = res.data || []
     scrollToBottom()
@@ -216,9 +236,10 @@ async function send() {
   const content = text.value.trim()
   if (!content || !current.value) return
   const time = formatTime()
+  const peer = { toUserId: current.value.id, toUserRole: Number(current.value.role ?? peerRole) }
   const payload = {
     fromUserId: myId,
-    toUserId: current.value.id,
+    ...peer,
     text: content,
     type: 'text',
     time,
@@ -227,12 +248,12 @@ async function send() {
   const res = await request.post('/chat', payload)
   if (String(res.code) !== '200') return
 
-  messages.value.push({ ...payload, tempId: `local-${Date.now()}` })
+  messages.value.push({ ...payload, fromUserRole: myRole, tempId: `local-${Date.now()}` })
   text.value = ''
   scrollToBottom()
 
   if (socket && socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({ toUserId: current.value.id, text: content, type: 'text', time }))
+    socket.send(JSON.stringify({ ...peer, text: content, type: 'text', time }))
   }
 }
 
@@ -263,7 +284,7 @@ function scrollToBottom() {
 function connectWs() {
   if (!myId) return
   const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
-  const url = `${protocol}://${window.location.host}/chatServer/${myId}`
+  const url = `${protocol}://${window.location.host}/chatServer/${myRole}/${myId}`
   try {
     socket = new WebSocket(url)
   } catch (e) {
@@ -279,13 +300,24 @@ function connectWs() {
     } catch (e) {
       return
     }
-    if (current.value && Number(data.fromUserId) === Number(current.value.id)) {
+    if (
+      current.value &&
+      Number(data.fromUserId) === Number(current.value.id) &&
+      Number(data.fromUserRole) === Number(current.value.role ?? peerRole)
+    ) {
       messages.value.push({
         ...data,
         tempId: `ws-${Date.now()}`,
       })
       scrollToBottom()
-      request.get('/chat/clear', { params: { fromUserId: myId, toUserId: current.value.id } })
+      request.get('/chat/clear', {
+        params: {
+          fromUserId: myId,
+          fromRole: myRole,
+          toUserId: current.value.id,
+          toRole: Number(current.value.role ?? peerRole),
+        },
+      })
     }
     loadContacts()
   }
@@ -307,6 +339,7 @@ async function openFromQuery() {
   const data = String(res.code) === '200' ? res.data : null
   current.value = {
     id: toUserId,
+    role: peerRole,
     nickname: data?.nickname || `${isSeller ? '买家' : '商家'} #${toUserId}`,
     avatarUrl: data?.avatarUrl || '',
     count: 0,

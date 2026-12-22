@@ -21,6 +21,7 @@
       <if test="goodsId !=null ">and o.goods_id=#{goodsId}</if>
       <!-- 商品详情页只展示已评价的订单 -->
       <if test="goodsId !=null ">and o.user_rate is not null</if>
+      <if test="userRate ==0 ">and o.user_rate is not null</if>
       <if test="userRate !=null ">and o.user_rate =#{userRate}</if>
 
     </where>

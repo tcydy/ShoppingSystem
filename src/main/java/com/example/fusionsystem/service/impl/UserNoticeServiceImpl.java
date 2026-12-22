@@ -94,7 +94,8 @@ public class UserNoticeServiceImpl extends ServiceImpl<UserNoticeMapper, UserNot
             // 实时推送：推不出去不影响业务，消息已经在库里
             JSONObject json = JSONUtil.parseObj(notice);
 
-            boolean online = WebSocketServer.sendToUser(notice.getUserId(), json.toString());
+            // 实时推送：按 role + userId 双条件定位收件人，买卖同号不会串
+            boolean online = WebSocketServer.sendToUser(notice.getRole(), notice.getUserId(), json.toString());
             log.info("通知已生成 userId={}, role={}, online={}, title={}",
                     notice.getUserId(), notice.getRole(), online, notice.getTitle());
         } catch (Exception e) {
