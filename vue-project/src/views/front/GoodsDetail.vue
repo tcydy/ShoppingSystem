@@ -28,7 +28,6 @@
 
         <div class="info">
           <h1 class="title">{{ goods.name }}</h1>
-
           <div class="price-box">
             <span class="price-label">售价</span>
             <span class="price">¥{{ formatMoney(goods.price) }}</span>
@@ -355,12 +354,7 @@ watch(goodsId, loadGoods)
   color: #111827;
   line-height: 1.35;
 }
-.subtitle {
-  margin: 0;
-  font-size: 13px;
-  color: #6b7280;
-  line-height: 1.6;
-}
+
 .price-box {
   display: flex;
   align-items: baseline;
