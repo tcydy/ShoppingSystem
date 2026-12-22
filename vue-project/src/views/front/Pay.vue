@@ -28,8 +28,9 @@
           <div class="pay-methods">
             <p class="section-title">选择支付方式</p>
             <el-radio-group v-model="payType" class="method-group">
+              <el-radio-button :value="0">微信支付</el-radio-button>
               <el-radio-button :value="1">支付宝</el-radio-button>
-              <el-radio-button :value="2">微信支付</el-radio-button>
+              <el-radio-button :value="2">银行卡</el-radio-button>
             </el-radio-group>
           </div>
 
