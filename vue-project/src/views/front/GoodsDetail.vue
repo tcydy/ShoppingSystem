@@ -2,8 +2,28 @@
   <div v-loading="loading" class="detail-page">
     <template v-if="goods">
       <div class="detail-main">
-        <div class="gallery">
-          <AppImage :src="goods.img" class="main-img" />
+        <div class="gallery" :class="{ 'has-thumbs': galleryImages.length > 1 }">
+          <!-- 左侧缩略图列表：高度跟随主图，超出遮盖，滚轮滚动 -->
+          <div
+            v-if="galleryImages.length > 1"
+            ref="thumbListRef"
+            class="thumb-list"
+            @wheel.prevent="onThumbWheel"
+          >
+            <div
+              v-for="(img, index) in galleryImages"
+              :key="`${img}-${index}`"
+              class="thumb-item"
+              :class="{ active: img === activeImg }"
+              @click="activeImg = img"
+            >
+              <AppImage :src="img" class="thumb-img" />
+            </div>
+          </div>
+
+          <div class="main-img-wrap">
+            <AppImage :src="activeImg || goods.img" class="main-img" />
+          </div>
         </div>
 
         <div class="info">
@@ -113,7 +133,41 @@ const number = ref(1)
 const loading = ref(false)
 const cartLoading = ref(false)
 
+const thumbListRef = ref(null)
+const activeImg = ref('')
+
 const goodsId = computed(() => Number(route.params.id))
+
+// 兼容 imgList 为数组 / 逗号分隔字符串 / JSON 字符串
+function normalizeImgList(imgList) {
+  if (!imgList) return []
+  if (Array.isArray(imgList)) return imgList.filter(Boolean)
+  const str = String(imgList).trim()
+  if (!str) return []
+  if (str.startsWith('[')) {
+    try {
+      const arr = JSON.parse(str)
+      if (Array.isArray(arr)) return arr.filter(Boolean)
+    } catch (e) {
+      // ignore
+    }
+  }
+  return str.split(',').map((s) => s.trim()).filter(Boolean)
+}
+
+// 预览图列表：主图 + imgList，去重
+const galleryImages = computed(() => {
+  if (!goods.value) return []
+  const list = [goods.value.img, ...normalizeImgList(goods.value.imgList)]
+  return Array.from(new Set(list.filter(Boolean)))
+})
+
+// 缩略图列表滚轮滚动
+function onThumbWheel(e) {
+  const el = thumbListRef.value
+  if (!el) return
+  el.scrollTop += e.deltaY
+}
 
 async function loadGoods() {
   loading.value = true
@@ -121,9 +175,11 @@ async function loadGoods() {
     const res = await request.get(`/goods/${goodsId.value}`)
     if (String(res.code) !== '200' || !res.data) {
       goods.value = null
+      activeImg.value = ''
       return
     }
     goods.value = res.data
+    activeImg.value = res.data.img || normalizeImgList(res.data.imgList)[0] || ''
     number.value = 1
     if (res.data.sellerId) {
       loadSeller(res.data.sellerId)
@@ -210,17 +266,79 @@ watch(goodsId, loadGoods)
   border-radius: 12px;
   padding: 20px;
 }
+
+/* 画廊：默认宽 380（只有主图），有多图时 454 = 64 缩略图 + 10 间距 + 380 主图 */
 .gallery {
   width: 380px;
-  flex-shrink: 0;
-}
-.main-img {
-  width: 100%;
   height: 380px;
+  flex-shrink: 0;
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.gallery.has-thumbs {
+  width: 454px;
+}
+
+/* 左侧缩略图列表：高度跟随画廊，超出遮盖，隐藏滚动条 */
+.thumb-list {
+  width: 64px;
+  height: 100%;
+  flex-shrink: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scrollbar-width: none;
+}
+.thumb-list::-webkit-scrollbar {
+  display: none;
+}
+
+.thumb-item {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  box-sizing: border-box;
+  background: #f2f3f5;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.thumb-item.active {
+  border-color: #ef4444;
+}
+
+.thumb-img,
+.thumb-img :deep(img) {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+  display: block;
+}
+
+/* 右侧主图容器 */
+.main-img-wrap {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   border-radius: 10px;
+  overflow: hidden;
   background: #f2f3f5;
 }
+
+.main-img,
+.main-img :deep(img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+}
+
 .info {
   flex: 1;
   min-width: 0;
@@ -403,11 +521,20 @@ watch(goodsId, loadGoods)
   .detail-main {
     flex-direction: column;
   }
-  .gallery {
+  .gallery,
+  .gallery.has-thumbs {
     width: 100%;
+    height: 260px;
+  }
+  .thumb-list {
+    width: 52px;
+  }
+  .thumb-item {
+    width: 52px;
+    height: 52px;
   }
   .main-img {
-    height: 260px;
+    height: 100%;
   }
   .detail-body {
     flex-direction: column;
