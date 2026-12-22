@@ -56,17 +56,6 @@
         <span class="unit">元 / 件</span>
       </el-form-item>
 
-      <el-form-item label="商品简介">
-        <el-input
-          v-model="form.info"
-          type="textarea"
-          :rows="2"
-          maxlength="120"
-          show-word-limit
-          placeholder="一句话介绍这件商品"
-        />
-      </el-form-item>
-
       <el-form-item label="图文详情">
         <el-input
           v-model="form.content"
