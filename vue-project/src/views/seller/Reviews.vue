@@ -66,9 +66,10 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import request from '@/utils/request'
+import request, { getAccount } from '@/utils/request'
 
 const router = useRouter()
+const account = getAccount()
 
 // 当前筛选 + 分页得到的评价列表（后端分页）
 const list = ref([])
@@ -78,11 +79,11 @@ const rateFilter = ref('all')
 const pageNum = ref(1)
 const pageSize = 5
 
-// 用于顶部汇总的全量评价（一次拉取，不分筛选）
+// 用于顶部汇总的全量评价
 const allReviews = ref([])
 const statsTotal = ref(0)
 
-/** 取分页结果里的列表（兼容 records / list / data 几种 PageResult 字段名） */
+/** 取分页结果里的列表（兼容 records / list / data / 直接数组） */
 function pickList(payload) {
   if (Array.isArray(payload)) return payload
   return payload?.records || payload?.list || payload?.data || []
@@ -104,28 +105,26 @@ async function loadReviews() {
     if (String(res.code) === '200') {
       const payload = res.data || {}
       total.value = Number(payload.total ?? 0)
-      list.value = pickList(payload)
+      list.value = res.data.rows
+      console.log(list.value);
     }
   } finally {
     loading.value = false
   }
 }
 
-/** 加载全量评价用于汇总统计（不传 status/no/goodsName/goodsId） */
+/** 加载该卖家全部已评价订单，用于顶部汇总统计 */
 async function loadStats() {
+  if (!account?.id) {
+    allReviews.value = []
+    statsTotal.value = 0
+    return
+  }
   try {
-    const res = await request.get('/orders/findPage', {
-      params: {
-        pageNum: 1,
-        pageSize: 1000,
-        flag: 1,
-        userRate: 0,
-      },
-    })
+    const res = await request.get(`/orders/seller/${account.id}`)
     if (String(res.code) === '200') {
-      const payload = res.data || {}
-      allReviews.value = pickList(payload)
-      statsTotal.value = Number(payload.total ?? allReviews.value.length)
+      allReviews.value = pickList(res.data)
+      statsTotal.value = allReviews.value.length
     }
   } catch (e) {
     // 统计失败不影响列表展示
