@@ -13,6 +13,7 @@ const hotGoods = ref([])
 const loadingHot = ref(false)
 
 const heroSideRef = ref(null)
+const noticeCarouselRef = ref(null)
 const carouselHeight = ref('360px')
 let resizeObserver = null
 
@@ -27,6 +28,17 @@ function updateCarouselHeight() {
   if (!el) return
   const h = Math.max(Math.round(el.offsetHeight), 300)
   carouselHeight.value = `${h}px`
+}
+
+// 鼠标悬停在公告卡片上时，滚轮切换公告
+function onNoticeWheel(e) {
+  const carousel = noticeCarouselRef.value
+  if (!carousel) return
+  if (e.deltaY > 0) {
+    carousel.next()
+  } else {
+    carousel.prev()
+  }
 }
 
 async function loadBanner() {
@@ -129,14 +141,31 @@ onBeforeUnmount(() => {
             <span>平台公告</span>
             <router-link to="/front/user/notices" class="more">更多</router-link>
           </div>
-          <ul class="notice-list">
-            <li v-for="item in notices" :key="item.id" :title="item.info">
-              <span class="dot"></span>
-              <span class="notice-name">{{ item.name }}</span>
-            </li>
-            <li v-if="!notices.length" class="empty">暂无公告</li>
-          </ul>
+
+          <!-- 公告：垂直轮播，不显示指示器，悬停暂停，滚轮切换 -->
+          <el-carousel
+            v-if="notices.length"
+            ref="noticeCarouselRef"
+            class="notice-carousel"
+            direction="vertical"
+            height="30px"
+            :interval="3000"
+            :pause-on-hover="true"
+            indicator-position="none"
+            arrow="never"
+            @wheel.prevent="onNoticeWheel"
+          >
+            <el-carousel-item v-for="item in notices" :key="item.id">
+              <div class="notice-line" :title="item.info">
+                <span class="dot"></span>
+                <span class="notice-name">{{ item.name }}</span>
+                <span class="notice-content">{{ item.info }}</span>
+              </div>
+            </el-carousel-item>
+          </el-carousel>
+          <div v-else class="empty">暂无公告</div>
         </div>
+
         <div class="side-card quick-card">
           <div class="side-title">
             <el-icon><Menu /></el-icon>
@@ -237,7 +266,7 @@ onBeforeUnmount(() => {
   min-height: 300px;
   border-radius: 12px;
   overflow: hidden;
-  background: #e5e7eb; /* 加载占位底色，避免白块突兀 */
+  background: #e5e7eb;
 }
 
 .banner-slide {
@@ -247,7 +276,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-/* 兼容 AppImage 根节点是 img 或 div 包装层，避免图片拉伸 */
 .banner-img,
 .banner-img :deep(img) {
   width: 100%;
@@ -257,7 +285,6 @@ onBeforeUnmount(() => {
   display: block;
 }
 
-/* 底部通栏渐变遮罩，贴合底部不留绿边，同时给指示器留出空间 */
 .banner-mask {
   position: absolute;
   left: 0;
@@ -287,7 +314,6 @@ onBeforeUnmount(() => {
   height: 100%;
 }
 
-/* 指示器：上移到遮罩内，加半透明胶囊底 */
 :deep(.el-carousel__indicators) {
   bottom: 10px;
   left: 50%;
@@ -305,7 +331,6 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 
-/* 未激活：半透明白色短条 */
 :deep(.el-carousel__indicator .el-carousel__button) {
   width: 14px;
   height: 4px;
@@ -315,7 +340,6 @@ onBeforeUnmount(() => {
   transition: all 0.25s ease;
 }
 
-/* 激活态：实心白 + 加长 */
 :deep(.el-carousel__indicator.is-active .el-carousel__button) {
   width: 24px;
   background-color: #fff;
@@ -333,7 +357,7 @@ onBeforeUnmount(() => {
 
 .hero-side {
   width: 300px;
-  min-height: 300px; /* 保证右侧不低于轮播最小高度，两者视觉一致 */
+  min-height: 300px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -369,26 +393,37 @@ onBeforeUnmount(() => {
   text-decoration: none;
 }
 
-.notice-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: 13px;
-  color: #4b5563;
+/* 公告轮播 */
+.notice-carousel {
+  width: 100%;
 }
 
-.notice-list li {
+/* 每一行公告 */
+.notice-line {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 0;
+  height: 30px;
+  font-size: 13px;
+  color: #4b5563;
   overflow: hidden;
 }
 
-.notice-name {
+.notice-line .notice-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 隐藏公告轮播的指示器（双保险） */
+.notice-carousel :deep(.el-carousel__indicators) {
+  display: none;
+}
+
+/* 公告轮播内部 item 垂直居中 */
+.notice-carousel :deep(.el-carousel__item) {
+  display: flex;
+  align-items: center;
 }
 
 .dot {
@@ -401,6 +436,7 @@ onBeforeUnmount(() => {
 
 .empty {
   color: #9ca3af;
+  font-size: 13px;
 }
 
 .type-grid {
@@ -558,7 +594,7 @@ onBeforeUnmount(() => {
   }
   .hero-side {
     width: 100%;
-    min-height: 0; /* 小屏堆叠时不再强制最小高度 */
+    min-height: 0;
   }
   .goods-grid {
     grid-template-columns: repeat(3, 1fr);
