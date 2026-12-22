@@ -28,7 +28,6 @@
 
         <div class="info">
           <h1 class="title">{{ goods.name }}</h1>
-          <p class="subtitle">{{ goods.info || '暂无商品描述' }}</p>
 
           <div class="price-box">
             <span class="price-label">售价</span>
@@ -265,6 +264,7 @@ watch(goodsId, loadGoods)
   background: #fff;
   border-radius: 12px;
   padding: 20px;
+  align-items: stretch; /* 让右侧 info 与画廊等高 */
 }
 
 /* 画廊：默认宽 380（只有主图），有多图时 454 = 64 缩略图 + 10 间距 + 380 主图 */
@@ -339,18 +339,24 @@ watch(goodsId, loadGoods)
   display: block;
 }
 
+/* 右侧信息区：纵向均匀分布，撑满与画廊相同的高度 */
 .info {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px; /* 最小间距兜底，剩余空间由 space-between 均分 */
 }
+
 .title {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 22px;
   color: #111827;
   line-height: 1.35;
 }
 .subtitle {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 13px;
   color: #6b7280;
   line-height: 1.6;
@@ -362,7 +368,7 @@ watch(goodsId, loadGoods)
   background: linear-gradient(90deg, #fff1f2, #fff7ed);
   border-radius: 10px;
   padding: 14px 16px;
-  margin-bottom: 18px;
+  margin: 0;
 }
 .price-label {
   font-size: 13px;
@@ -382,7 +388,7 @@ watch(goodsId, loadGoods)
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px 16px;
-  margin-bottom: 20px;
+  margin: 0;
 }
 .meta-item {
   font-size: 13px;
@@ -404,7 +410,7 @@ watch(goodsId, loadGoods)
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 18px;
+  margin: 0;
 }
 .buy-label {
   font-size: 13px;
@@ -418,6 +424,7 @@ watch(goodsId, loadGoods)
   display: flex;
   gap: 12px;
   align-items: center;
+  margin: 0;
 }
 .detail-body {
   display: flex;
@@ -520,6 +527,7 @@ watch(goodsId, loadGoods)
 @media (max-width: 900px) {
   .detail-main {
     flex-direction: column;
+    align-items: stretch;
   }
   .gallery,
   .gallery.has-thumbs {
@@ -535,6 +543,10 @@ watch(goodsId, loadGoods)
   }
   .main-img {
     height: 100%;
+  }
+  /* 小屏改为自然流式，不再强制撑满高度 */
+  .info {
+    justify-content: flex-start;
   }
   .detail-body {
     flex-direction: column;
