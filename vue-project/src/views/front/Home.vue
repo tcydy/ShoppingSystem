@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ArrowRight, Bell, Menu } from '@element-plus/icons-vue'
 import request from '@/utils/request'
 import { formatMoney } from '@/utils/dict'
@@ -11,6 +11,23 @@ const types = ref([])
 const hotTypes = ref([])
 const hotGoods = ref([])
 const loadingHot = ref(false)
+
+const heroSideRef = ref(null)
+const carouselHeight = ref('360px')
+let resizeObserver = null
+
+function updateCarouselHeight() {
+  if (typeof window === 'undefined') return
+  // 小屏堆叠布局时不再跟随右侧高度，使用固定高度
+  if (window.innerWidth <= 1000) {
+    carouselHeight.value = '300px'
+    return
+  }
+  const el = heroSideRef.value
+  if (!el) return
+  const h = Math.max(Math.round(el.offsetHeight), 300)
+  carouselHeight.value = `${h}px`
+}
 
 async function loadBanner() {
   const res = await request.get('/banner')
@@ -57,12 +74,28 @@ async function loadHotGoods() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   loadBanner()
   loadNotice()
   loadTypes()
   loadHotTypes()
   loadHotGoods()
+
+  await nextTick()
+  updateCarouselHeight()
+
+  if (heroSideRef.value && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => {
+      updateCarouselHeight()
+    })
+    resizeObserver.observe(heroSideRef.value)
+  }
+  window.addEventListener('resize', updateCarouselHeight)
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  window.removeEventListener('resize', updateCarouselHeight)
 })
 </script>
 
@@ -70,11 +103,11 @@ onMounted(() => {
   <div class="home-page">
     <!-- 轮播 + 公告 -->
     <section class="hero">
-      <div class="hero-banner">
+      <div class="hero-banner" :style="{ height: carouselHeight }">
         <el-carousel
           v-if="banners.length"
           class="banner-carousel"
-          height="360px"
+          :height="carouselHeight"
           :interval="4000"
           arrow="hover"
         >
@@ -90,7 +123,7 @@ onMounted(() => {
         <div v-else class="banner-placeholder">暂无轮播图</div>
       </div>
 
-      <aside class="hero-side">
+      <aside ref="heroSideRef" class="hero-side">
         <div class="side-card notice-card">
           <div class="side-title">
             <el-icon><Bell /></el-icon>
@@ -196,13 +229,13 @@ onMounted(() => {
 .hero {
   display: flex;
   gap: 16px;
-  align-items: flex-start; /* 防止右侧高度把轮播卡片拉高产生底部空白 */
+  align-items: flex-start; /* 不互相拉伸，避免高度循环 */
 }
 
 .hero-banner {
   flex: 1;
   min-width: 0;
-  height: 360px; /* 与 el-carousel 高度保持一致，卡片贴合图片高度 */
+  min-height: 300px;
   border-radius: 12px;
   overflow: hidden;
   background: #e5e7eb; /* 加载占位底色，避免白块突兀 */
@@ -291,7 +324,7 @@ onMounted(() => {
 }
 
 .banner-placeholder {
-  height: 300px;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -301,7 +334,7 @@ onMounted(() => {
 
 .hero-side {
   width: 300px;
-  height: 360px; /* 与左侧轮播齐平 */
+  min-height: 300px; /* 保证右侧不低于轮播最小高度，两者视觉一致 */
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -317,7 +350,6 @@ onMounted(() => {
 .notice-card {
   flex: 1;
   min-height: 0;
-  overflow: hidden; /* 防止公告过多撑破 300px */
 }
 
 .side-title {
@@ -527,10 +559,7 @@ onMounted(() => {
   }
   .hero-side {
     width: 100%;
-    height: auto; /* 小屏堆叠时取消固定高度 */
-  }
-  .notice-card {
-    overflow: visible;
+    min-height: 0; /* 小屏堆叠时不再强制最小高度 */
   }
   .goods-grid {
     grid-template-columns: repeat(3, 1fr);
