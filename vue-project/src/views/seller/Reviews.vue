@@ -2,7 +2,7 @@
   <div class="reviews-page">
     <div class="summary">
       <div class="summary-item">
-        <span class="value">{{ reviews.length }}</span>
+        <span class="value">{{ statsTotal }}</span>
         <span class="label">累计评价</span>
       </div>
       <div class="summary-item">
@@ -16,7 +16,7 @@
     </div>
 
     <div class="filter-row">
-      <el-radio-group v-model="rateFilter" size="small">
+      <el-radio-group v-model="rateFilter" size="small" @change="onFilterChange">
         <el-radio-button value="all">全部</el-radio-button>
         <el-radio-button value="5">5 星</el-radio-button>
         <el-radio-button value="4">4 星</el-radio-button>
@@ -27,7 +27,7 @@
     </div>
 
     <div v-loading="loading" class="review-list">
-      <div v-for="item in pagedReviews" :key="item.id" class="review-card">
+      <div v-for="item in list" :key="item.id" class="review-card">
         <AppImage :src="item.goodsImg" class="goods-img" />
         <div class="review-body">
           <div class="review-head">
@@ -46,18 +46,18 @@
           </div>
         </div>
       </div>
-      <el-empty v-if="!loading && !pagedReviews.length" description="暂无评价" />
+      <el-empty v-if="!loading && !list.length" description="暂无评价" />
     </div>
 
     <div class="pager">
       <el-pagination
-        v-if="filteredReviews.length > pageSize"
+        v-if="total > pageSize"
         background
         layout="prev, pager, next"
-        :total="filteredReviews.length"
+        :total="total"
         :page-size="pageSize"
         :current-page="pageNum"
-        @current-change="(page) => (pageNum = page)"
+        @current-change="onPageChange"
       />
     </div>
   </div>
@@ -66,52 +66,100 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import request, { getAccount } from '@/utils/request'
+import request from '@/utils/request'
 
 const router = useRouter()
-const account = getAccount()
 
-const allOrders = ref([])
+// 当前筛选 + 分页得到的评价列表（后端分页）
+const list = ref([])
+const total = ref(0)
 const loading = ref(false)
 const rateFilter = ref('all')
 const pageNum = ref(1)
 const pageSize = 5
 
-const reviews = computed(() => allOrders.value.filter((item) => item.userRate))
+// 用于顶部汇总的全量评价（一次拉取，不分筛选）
+const allReviews = ref([])
+const statsTotal = ref(0)
 
-const filteredReviews = computed(() => {
-  if (rateFilter.value === 'all') return reviews.value
-  return reviews.value.filter((item) => Number(item.userRate) === Number(rateFilter.value))
-})
+/** 取分页结果里的列表（兼容 records / list / data 几种 PageResult 字段名） */
+function pickList(payload) {
+  if (Array.isArray(payload)) return payload
+  return payload?.records || payload?.list || payload?.data || []
+}
 
-const pagedReviews = computed(() =>
-  filteredReviews.value.slice((pageNum.value - 1) * pageSize, pageNum.value * pageSize),
-)
-
-const avgRate = computed(() => {
-  if (!reviews.value.length) return ''
-  const sum = reviews.value.reduce((acc, item) => acc + Number(item.userRate), 0)
-  return (sum / reviews.value.length).toFixed(1)
-})
-
-const goodRate = computed(() => {
-  if (!reviews.value.length) return 0
-  const good = reviews.value.filter((item) => Number(item.userRate) >= 4).length
-  return Math.round((good / reviews.value.length) * 100)
-})
-
-async function loadOrders() {
+/** 加载评价列表：flag=1 卖家，userRate 传 0 表示全部 */
+async function loadReviews() {
   loading.value = true
   try {
-    // 商家收到的全部订单，前端筛出已评价的
-    const res = await request.get(`/orders/seller/${account.id}`)
-    if (String(res.code) === '200') allOrders.value = res.data || []
+    const userRate = rateFilter.value === 'all' ? 0 : Number(rateFilter.value)
+    const res = await request.get('/orders/findPage', {
+      params: {
+        pageNum: pageNum.value,
+        pageSize,
+        flag: 1,
+        userRate,
+      },
+    })
+    if (String(res.code) === '200') {
+      const payload = res.data || {}
+      total.value = Number(payload.total ?? 0)
+      list.value = pickList(payload)
+    }
   } finally {
     loading.value = false
   }
 }
 
-onMounted(loadOrders)
+/** 加载全量评价用于汇总统计（不传 status/no/goodsName/goodsId） */
+async function loadStats() {
+  try {
+    const res = await request.get('/orders/findPage', {
+      params: {
+        pageNum: 1,
+        pageSize: 1000,
+        flag: 1,
+        userRate: 0,
+      },
+    })
+    if (String(res.code) === '200') {
+      const payload = res.data || {}
+      allReviews.value = pickList(payload)
+      statsTotal.value = Number(payload.total ?? allReviews.value.length)
+    }
+  } catch (e) {
+    // 统计失败不影响列表展示
+    allReviews.value = []
+    statsTotal.value = 0
+  }
+}
+
+const avgRate = computed(() => {
+  if (!allReviews.value.length) return ''
+  const sum = allReviews.value.reduce((acc, item) => acc + Number(item.userRate || 0), 0)
+  return (sum / allReviews.value.length).toFixed(1)
+})
+
+const goodRate = computed(() => {
+  if (!allReviews.value.length) return 0
+  const good = allReviews.value.filter((item) => Number(item.userRate) >= 4).length
+  return Math.round((good / allReviews.value.length) * 100)
+})
+
+function onFilterChange() {
+  pageNum.value = 1
+  loadReviews()
+}
+
+function onPageChange(page) {
+  pageNum.value = page
+  loadReviews()
+}
+
+onMounted(() => {
+  loadStats()
+  loadReviews()
+})
 </script>
 
 <style scoped>
