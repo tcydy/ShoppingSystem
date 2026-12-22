@@ -319,7 +319,7 @@ watch(goodsId, loadGoods)
   color: #111827;
 }
 .desc-content {
-  font-size: 14px;
+  font-size: 18px;
   color: #374151;
   line-height: 1.8;
 }
