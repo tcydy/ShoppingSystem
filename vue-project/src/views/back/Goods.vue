@@ -46,13 +46,15 @@
       <el-table-column prop="createTime" label="上架时间" width="160" />
       <el-table-column label="操作" width="190" fixed="right">
         <template #default="{ row }">
-          <el-button text type="primary" size="small" @click="router.push(`/front/goods/${row.id}`)">
-            查看
-          </el-button>
-          <el-button text size="small" @click="toggleStatus(row)">
-            {{ Number(row.status) === 0 ? '强制下架' : '恢复上架' }}
-          </el-button>
-          <el-button text type="danger" size="small" @click="removeOne(row)">删除</el-button>
+          <div class="action-btns">
+            <el-button text type="primary" size="small" @click="router.push(`/front/goods/${row.id}`)">
+              查看
+            </el-button>
+            <el-button text size="small" @click="toggleStatus(row)">
+              {{ Number(row.status) === 0 ? '强制下架' : '恢复上架' }}
+            </el-button>
+            <el-button text type="danger" size="small" @click="removeOne(row)">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -218,6 +220,15 @@ onMounted(async () => {
   margin: 0;
   font-size: 12px;
   color: #9ca3af;
+}
+.action-btns {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+}
+.action-btns .el-button + .el-button {
+  margin-left: 0;
 }
 .pager {
   display: flex;
