@@ -48,7 +48,7 @@
         </el-table-column>
         <el-table-column label="运费" width="110">
           <template #default="{ row }">
-            {{ Number(row.shipment) === 1 ? `¥${formatMoney(Number(row.shipPrice) * Number(row.number))}` : '包邮' }}
+            {{ Number(row.shipment) === 1 ? `¥${formatMoney(Number(row.shipPrice))}` : '包邮' }}
           </template>
         </el-table-column>
       </el-table>
@@ -174,7 +174,7 @@ const goodsAmount = computed(() =>
 const shipAmount = computed(() =>
   items.value.reduce(
     (sum, item) =>
-      sum + (Number(item.shipment) === 1 ? Number(item.shipPrice || 0) * Number(item.number || 0) : 0),
+      sum + (Number(item.shipment) === 1 ? Number(item.shipPrice || 0) : 0),
     0,
   ),
 )

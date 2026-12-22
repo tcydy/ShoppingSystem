@@ -63,7 +63,7 @@ export function userCouponStatusType(status) {
 
 export const GOODS_SHIPMENT = {
   0: '包邮',
-  1: '按件计费',
+  1: '',
 }
 
 export function shipmentText(shipment) {

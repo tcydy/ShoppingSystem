@@ -18,7 +18,7 @@
 
           <div class="meta-grid">
             <div class="meta-item"><span>发货地</span><b>{{ goods.place || '全国' }}</b></div>
-            <div class="meta-item"><span>运费</span><b>{{ shipmentText(goods.shipment) }}<template v-if="Number(goods.shipment) === 1"> ¥{{ formatMoney(goods.shipPrice) }}/件</template></b></div>
+            <div class="meta-item"><span>运费</span><b>{{ shipmentText(goods.shipment) }}<template v-if="Number(goods.shipment) === 1"> ¥{{ formatMoney(goods.shipPrice) }}</template></b></div>
             <div class="meta-item"><span>库存</span><b>{{ goods.number ?? 0 }} 件</b></div>
             <div class="meta-item"><span>浏览量</span><b>{{ goods.pageView || 0 }}</b></div>
             <div class="meta-item"><span>上架时间</span><b>{{ goods.createTime || '-' }}</b></div>

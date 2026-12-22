@@ -10,7 +10,7 @@
         <nav class="nav">
           <router-link to="/front/home">首页</router-link>
           <router-link to="/front/goods">全部商品</router-link>
-          <router-link to="/front/user/coupons">领券中心</router-link>
+          <router-link to="/front/user/coupons">我的优惠券</router-link>
           <router-link to="/front/chat">在线客服</router-link>
         </nav>
 

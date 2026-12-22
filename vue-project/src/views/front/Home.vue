@@ -33,7 +33,6 @@ async function loadBanner() {
   const res = await request.get('/banner')
   if (String(res.code) === '200') {
     banners.value = res.data || []
-    console.log(banners.value)
   }
 }
 

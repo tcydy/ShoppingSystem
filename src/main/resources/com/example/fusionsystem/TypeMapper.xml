@@ -18,12 +18,13 @@
           <result column="g_img" property="img"/>
           <result column="g_price" property="price"/>
           <result column="g_page_view" property="pageView"/>
+          <result column="g_place" property="place"/>
       </collection>
   </resultMap>
 
   <select id="findAllHot" resultMap="typeWithGoodsMap">
         <![CDATA[
-        SELECT t.*, g.id g_id, g.name g_name, g.price g_price, g.img g_img, g.page_view g_page_view
+        SELECT t.*, g.id g_id, g.name g_name, g.price g_price, g.img g_img, g.page_view g_page_view, g.place g_place
         FROM (
             SELECT
                 g.*,
@@ -31,11 +32,17 @@
             FROM goods g
             WHERE g.status = 0
         ) g
-        INNER JOIN `type` t ON g.type_id = t.id
-        WHERE t.status = true
-          AND g.rn <= 4
-        ORDER BY t.id, g.page_view DESC
-        LIMIT 4
+        INNER JOIN (
+            SELECT t.id, t.name
+            FROM `type` t
+            INNER JOIN goods g2 ON t.id = g2.type_id
+            WHERE t.status = true AND g2.status = 0
+            GROUP BY t.id, t.name
+            ORDER BY SUM(g2.page_view) DESC
+            LIMIT 4
+        ) t ON g.type_id = t.id
+        WHERE g.rn <= 4
+        ORDER BY t.id, g.page_view DESC;
         ]]>
   </select>
   
