@@ -17,6 +17,10 @@ const noticeCarouselRef = ref(null)
 const carouselHeight = ref('360px')
 let resizeObserver = null
 
+// 公告详情弹窗
+const noticeDialogVisible = ref(false)
+const activeNotice = ref(null)
+
 function updateCarouselHeight() {
   if (typeof window === 'undefined') return
   // 小屏堆叠布局时不再跟随右侧高度，使用固定高度
@@ -39,6 +43,12 @@ function onNoticeWheel(e) {
   } else {
     carousel.prev()
   }
+}
+
+// 点击公告打开弹窗
+function openNotice(item) {
+  activeNotice.value = item
+  noticeDialogVisible.value = true
 }
 
 async function loadBanner() {
@@ -148,7 +158,7 @@ onBeforeUnmount(() => {
             ref="noticeCarouselRef"
             class="notice-carousel"
             direction="vertical"
-            height="30px"
+            height="92px"
             :interval="3000"
             :pause-on-hover="true"
             indicator-position="none"
@@ -156,7 +166,7 @@ onBeforeUnmount(() => {
             @wheel.prevent="onNoticeWheel"
           >
             <el-carousel-item v-for="item in notices" :key="item.id">
-              <div class="notice-line" :title="item.info">
+              <div class="notice-line" :title="item.info" @click="openNotice(item)">
                 <span class="dot"></span>
                 <span class="notice-name">{{ item.name }}</span>
                 <span class="notice-content">{{ item.info }}</span>
@@ -244,6 +254,25 @@ onBeforeUnmount(() => {
       </div>
       <el-empty v-if="!loadingHot && !hotGoods.length" description="暂无热门商品" />
     </section>
+
+    <!-- 公告详情弹窗 -->
+    <el-dialog
+      v-model="noticeDialogVisible"
+      :title="activeNotice?.name || '公告详情'"
+      width="520px"
+    >
+      <div
+        style="
+          white-space: pre-wrap;
+          line-height: 1.8;
+          color: #374151;
+          font-size: 14px;
+          word-break: break-word;
+        "
+      >
+        {{ activeNotice?.info }}
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -396,23 +425,63 @@ onBeforeUnmount(() => {
 /* 公告轮播 */
 .notice-carousel {
   width: 100%;
+  height: 92px;
 }
 
-/* 每一行公告 */
+/* 每一行公告：标题 + 3行内容，上下排列左对齐 */
 .notice-line {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 30px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  height: 100%;
+  padding: 4px 0 4px 14px;
+  box-sizing: border-box;
   font-size: 13px;
   color: #4b5563;
   overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+}
+
+.notice-line:hover .notice-name {
+  color: #4f46e5;
+}
+
+/* 圆点绝对定位，不占用文字对齐空间 */
+.dot {
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #a5b4fc;
+  flex-shrink: 0;
 }
 
 .notice-line .notice-name {
+  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 500;
+  color: #374151;
+  line-height: 20px;
+}
+
+/* 内容最多显示3行，超出省略号 */
+.notice-line .notice-content {
+  width: 100%;
+  font-size: 12px;
+  line-height: 18px;
+  color: #6b7280;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* 隐藏公告轮播的指示器（双保险） */
@@ -420,18 +489,9 @@ onBeforeUnmount(() => {
   display: none;
 }
 
-/* 公告轮播内部 item 垂直居中 */
+/* 公告轮播内部 item 高度占满 */
 .notice-carousel :deep(.el-carousel__item) {
-  display: flex;
-  align-items: center;
-}
-
-.dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #a5b4fc;
-  flex-shrink: 0;
+  height: 100%;
 }
 
 .empty {
